@@ -158,6 +158,14 @@ function readFolders(node, depth, out) {
     if (process.env.PW_CHANNEL) launchOpts.channel = process.env.PW_CHANNEL;
 
     const browser = await chromium.launch(launchOpts);
+
+    // UA 必须和实际浏览器大版本一致：CI 装的是最新 Chromium，
+    // 如果 UA 写死一个旧版本，sec-ch-ua 和 UA 对不上，是风控的典型特征
+    const realVer = String(browser.version() || '').split('.')[0] || '131';
+    const UA =
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/' +
+        realVer + '.0.0.0 Safari/537.36';
+    log('浏览器版本 ' + realVer + '，UA 同步为该版本');
     const context = await browser.newContext({
         userAgent: UA,
         locale: 'zh-CN',
@@ -318,13 +326,46 @@ function readFolders(node, depth, out) {
 
     try {
         log('打开收藏页');
-        await page.goto(FAV_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
-        await sleep(6000);
+        const resp = await page.goto(FAV_URL, { waitUntil: 'load', timeout: 90000 }).catch((e) => {
+            log('goto 失败：' + e.message);
+            return null;
+        });
         const landed = page.url();
-        log('落地地址：' + landed);
-        console.log('::notice::落地地址 ' + landed + ' | 标题 ' + (await page.title().catch(() => '')));
+        log('落地地址：' + landed + ' | HTTP ' + (resp ? resp.status() : '无响应'));
 
-        const bodyText = (await evaluate(() => (document.body.innerText || '').slice(0, 800))) || '';
+        // 云端机器到抖音比本机慢得多，固定等 6 秒不够：改成轮询到页面真的渲染出内容为止
+        let waited = 0;
+        let snap = { title: '', txt: '', videos: 0 };
+        let reloaded = false;
+        while (waited < 90000) {
+            snap = (await evaluate(() => ({
+                title: document.title || '',
+                txt: (document.body ? document.body.innerText : '').slice(0, 400),
+                videos: document.querySelectorAll('a[href*="/video/"]').length,
+            }))) || snap;
+            const ready =
+                items.size > 0 ||
+                snap.videos > 0 ||
+                /共\s*\d+\s*作品/.test(snap.txt || '') ||
+                /验证码|安全验证|拖动滑块|扫码登录|用户未登录/.test(snap.txt || '');
+            if (ready) break;
+            // 30 秒还没动静，重载一次（挑战页有时靠刷新才过）
+            if (!reloaded && waited >= 30000) {
+                reloaded = true;
+                log('30 秒未渲染，重载一次');
+                await page.reload({ waitUntil: 'load', timeout: 60000 }).catch(() => {});
+            }
+            await sleep(3000);
+            waited += 3000;
+        }
+        console.log(
+            '::notice::等待 ' + waited + 'ms | HTTP ' + (resp ? resp.status() : '无') +
+            ' | 长度 ' + (resp ? (resp.headers()['content-length'] || '?') : '?') +
+            ' | 版本 ' + realVer + ' | 标题「' + (snap.title || '') + '」| 视频链接 ' + (snap.videos || 0) +
+            ' | 接口条数 ' + items.size + ' | 正文「' + String(snap.txt || '').replace(/\s+/g, ' ').slice(0, 60) + '」'
+        );
+
+        const bodyText = snap.txt || '';
         if (/扫码登录|登录后查看|请登录/.test(bodyText) && !/收藏/.test(bodyText)) {
             console.log('::error::页面要求登录（登录态可能已过期）');
             log('页面要求登录');
@@ -402,7 +443,10 @@ function readFolders(node, depth, out) {
         if (!all.length) {
             // 空收藏是合法的，但如果连文件夹都没识别到，说明多半没登录/被风控
             if (!folders.length && !cards.length) {
-                console.log('::error::没有识别到任何收藏夹，页面可能是登录页或风控页；落地地址 ' + page.url());
+                console.log(
+                    '::error::没有识别到任何收藏夹。HTTP ' + (resp ? resp.status() : '无') +
+                    ' | 标题「' + (snap.title || '') + '」| 正文「' + String(snap.txt || '').replace(/\s+/g, ' ').slice(0, 120) + '」'
+                );
                 log('既没有收藏夹也没有内容，判定为登录态失效或被风控');
                 process.exitCode = 2;
                 return;
