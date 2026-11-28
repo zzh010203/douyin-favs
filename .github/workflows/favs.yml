@@ -29,6 +29,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          # 取完整历史：浅克隆下 rebase / push 容易失败
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -80,11 +83,31 @@ jobs:
             echo "::error::git commit 失败：$(tr '\n' ' ' < /tmp/commit.log | head -c 300)"
             exit 1
           fi
-          # 显式指定目标分支：checkout 有时是 detached HEAD，裸 git push 会失败
-          if ! git push origin "HEAD:${BRANCH}" > /tmp/push.log 2>&1; then
+
+          # 远端可能在本次运行期间多了提交（比如你手动改了工作流），
+          # 直接 push 会被 rejected，所以先同步再重试
+          pushed=""
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:${BRANCH}" > /tmp/push.log 2>&1; then
+              pushed="yes"
+              break
+            fi
+            if grep -qE "fetch first|non-fast-forward|Updates were rejected" /tmp/push.log; then
+              echo "::warning::远端有新提交，第 ${attempt} 次同步后重试"
+              git fetch origin "${BRANCH}" > /tmp/fetch.log 2>&1 || true
+              if ! git rebase FETCH_HEAD > /tmp/rebase.log 2>&1; then
+                echo "::error::同步远端失败：$(tr '\n' ' ' < /tmp/rebase.log | head -c 300)"
+                exit 1
+              fi
+              continue
+            fi
+            break
+          done
+          if [ -z "$pushed" ]; then
             echo "::error::git push 失败：$(tr '\n' ' ' < /tmp/push.log | head -c 400)"
             exit 1
           fi
+          echo "已推送到 ${BRANCH}：$(git rev-parse --short HEAD)"
 
       - name: 刷新 jsDelivr 缓存
         env:
