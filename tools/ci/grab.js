@@ -1,0 +1,408 @@
+/**
+ * GitHub Actions 版抓取器：cookie 由 Secret(DY_COOKIE) 注入，不需要浏览器配置目录
+ *
+ * 本地测试：
+ *   npm i playwright-core
+ *   set DY_COOKIE=...        (从 tools/ci/export-cookie.js 复制)
+ *   set CHROME_PATH=C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+ *   node tools/ci/grab.js
+ *
+ * CI 里：
+ *   npx playwright install --with-deps chromium
+ *   node tools/ci/grab.js      （不设 CHROME_PATH，用装好的 chromium）
+ *
+ * 退出码：0 成功；2 登录态失效；3 被风控/验证码；1 其他失败
+ */
+const fs = require('fs');
+const path = require('path');
+const zlib = require('zlib');
+const pw = (function () {
+    try {
+        return require('playwright');
+    } catch (e) {
+        return require('playwright-core');
+    }
+})();
+const { chromium } = pw;
+
+const UA =
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const FAV_URL = 'https://www.douyin.com/user/self?showSubTab=favorite_folder&showTab=favorite_collection';
+const OUT = process.env.OUT_FILE || path.resolve(process.cwd(), 'favorites.json');
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const log = (...a) => console.log('[' + new Date().toISOString().slice(11, 19) + ']', ...a);
+
+function cleanTitle(t) {
+    let s = String(t || '').replace(/\s+/g, ' ').trim();
+    s = s.replace(/^[\d.]+\s*[万wW]?\s+/, '');
+    s = s.replace(/\s*#\S+/g, ' ');
+    return s.replace(/\s+/g, ' ').trim();
+}
+
+function parseCookie(str) {
+    return str
+        .split(';')
+        .map((x) => x.trim())
+        .filter(Boolean)
+        .map((pair) => {
+            const i = pair.indexOf('=');
+            if (i <= 0) return null;
+            return { name: pair.slice(0, i).trim(), value: pair.slice(i + 1).trim() };
+        })
+        .filter((x) => x && x.name)
+        .map((c) => ({
+            name: c.name,
+            value: c.value,
+            domain: '.douyin.com',
+            path: '/',
+            httpOnly: false,
+            secure: true,
+            sameSite: 'Lax',
+        }));
+}
+
+function harvest(node, depth, onItem, state) {
+    if (!node || depth > 7) return;
+    if (Array.isArray(node)) {
+        node.forEach((x) => harvest(x, depth + 1, onItem, state));
+        return;
+    }
+    if (typeof node !== 'object') return;
+    if (node.aweme_id && (node.video || node.desc !== undefined)) {
+        const v = node.video || {};
+        const music = node.music || {};
+        const cover = (((v.cover || v.origin_cover || {}).url_list) || [])[0] || '';
+        onItem({
+            id: String(node.aweme_id),
+            title: cleanTitle(node.desc || '') || cleanTitle(music.title || '') || '抖音视频 ' + node.aweme_id,
+            author: (node.author || {}).nickname || music.author || '',
+            duration: Math.round((v.duration || music.duration || 0) / 1000),
+            cover: cover,
+            folder: state.currentFolder,
+        });
+        return;
+    }
+    Object.keys(node).forEach((k) => harvest(node[k], depth + 1, onItem, state));
+}
+
+function readFolders(node, depth, out) {
+    if (!node || depth > 6) return;
+    if (Array.isArray(node)) {
+        node.forEach((x) => readFolders(x, depth + 1, out));
+        return;
+    }
+    if (typeof node !== 'object') return;
+    const id = node.collects_id_str || (node.collects_id ? String(node.collects_id) : '');
+    const name = node.collects_name;
+    if (id && name) {
+        if (!out.some((f) => f.id === id)) {
+            out.push({ id: String(id), name: String(name), count: Number(node.total_number || 0) });
+        }
+        return;
+    }
+    Object.keys(node).forEach((k) => readFolders(node[k], depth + 1, out));
+}
+
+(async () => {
+    // 优先用 storageState（含 cookie + localStorage + IndexedDB）：全新浏览器带着它才不会被判成新设备
+    let storageState;
+    if (process.env.DY_STATE) {
+        try {
+            const buf = zlib.gunzipSync(Buffer.from(process.env.DY_STATE, 'base64'));
+            storageState = JSON.parse(buf.toString('utf8'));
+            log('已从 DY_STATE 载入存储状态');
+        } catch (e) {
+            console.error('DY_STATE 解析失败：' + e.message);
+            process.exit(1);
+        }
+    } else {
+        const f = process.env.STATE_FILE || path.join(__dirname, 'state.json');
+        if (fs.existsSync(f)) {
+            storageState = JSON.parse(fs.readFileSync(f, 'utf8'));
+            log('已从 ' + path.basename(f) + ' 载入存储状态');
+        }
+    }
+
+    const raw = process.env.DY_COOKIE || '';
+    const cookies = raw ? parseCookie(raw) : [];
+    if (!storageState && !cookies.length) {
+        console.error('既没有 DY_STATE 也没有 DY_COOKIE');
+        process.exit(1);
+    }
+    if (!storageState) {
+        const hasSession = cookies.some((c) => c.name === 'sessionid' || c.name === 'sessionid_ss');
+        if (!hasSession) {
+            console.error('DY_COOKIE 里没有 sessionid');
+            process.exit(2);
+        }
+    }
+    log('cookie ' + cookies.length + ' 条，开始启动浏览器');
+
+    const launchOpts = {
+        // CI 里用 xvfb 跑「有头」模式，比 headless 更不容易被判定为机器人
+        headless: process.env.HEADFUL ? false : true,
+        args: ['--no-sandbox', '--disable-dev-shm-usage', '--lang=zh-CN', '--disable-blink-features=AutomationControlled'],
+    };
+    if (process.env.CHROME_PATH) launchOpts.executablePath = process.env.CHROME_PATH;
+    if (process.env.PW_CHANNEL) launchOpts.channel = process.env.PW_CHANNEL;
+
+    const browser = await chromium.launch(launchOpts);
+    const context = await browser.newContext({
+        userAgent: UA,
+        locale: 'zh-CN',
+        timezoneId: 'Asia/Shanghai',
+        viewport: { width: 1440, height: 900 },
+        deviceScaleFactor: 1,
+        storageState: storageState,
+    });
+    if (cookies.length) await context.addCookies(cookies);
+    await context.addInitScript(() => {
+        try {
+            Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
+        } catch (e) {}
+    });
+
+    const items = new Map();
+    const folders = [];
+    const state = { currentFolder: '(根)' };
+    let account = null;
+
+    function upsert(rec, forceFolder) {
+        if (!rec || !rec.id) return;
+        const old = items.get(rec.id);
+        if (!old) {
+            items.set(rec.id, rec);
+            return;
+        }
+        items.set(rec.id, {
+            id: rec.id,
+            title: rec.title || old.title,
+            author: rec.author || old.author || '',
+            duration: rec.duration || old.duration || 0,
+            cover: rec.cover || old.cover || '',
+            folder: forceFolder ? rec.folder || old.folder || '' : old.folder || rec.folder || '',
+        });
+    }
+
+    const page = await context.newPage();
+
+    page.on('response', async (res) => {
+        const u = res.url();
+
+        // 顺手记下自己的账号信息（抖音号 / 昵称 / sec_uid），插件里「输入抖音号查收藏」要用
+        if (u.indexOf('/aweme/v1/web/user/profile/self/') >= 0) {
+            try {
+                const j = await res.json();
+                const uu = (j && j.user) || {};
+                if (uu.nickname || uu.unique_id || uu.sec_uid) {
+                    account = {
+                        douyinId: String(uu.unique_id || uu.short_id || ''),
+                        nickname: String(uu.nickname || ''),
+                        secUid: String(uu.sec_uid || ''),
+                    };
+                    log('账号：' + account.nickname + '（抖音号 ' + (account.douyinId || '未设置') + '）');
+                }
+            } catch (e) {}
+        }
+
+        const isFolder = u.indexOf('/aweme/v1/web/collects/list/') >= 0;
+        const isVideos =
+            u.indexOf('/aweme/v1/web/collects/video/list/') >= 0 ||
+            u.indexOf('/aweme/v1/web/aweme/listcollection/') >= 0;
+        if (!isFolder && !isVideos) return;
+        let j = null;
+        try {
+            j = await res.json();
+        } catch (e) {
+            return;
+        }
+        if (isFolder) {
+            readFolders(j, 0, folders);
+            log('接口：收藏夹 ' + folders.map((f) => f.name + '(' + f.count + ')').join(' , '));
+        } else {
+            const before = items.size;
+            harvest(j, 0, upsert, state);
+            if (items.size !== before) log('接口：新增 ' + (items.size - before) + ' 条（当前夹 ' + state.currentFolder + '）');
+        }
+    });
+
+    const evaluate = async (fn, arg) => {
+        try {
+            return await page.evaluate(fn, arg);
+        } catch (e) {
+            return null;
+        }
+    };
+
+    const collectDom = async (folder) => {
+        const arr = await evaluate(() => {
+            const out = [];
+            document.querySelectorAll('a[href*="/video/"]').forEach((a) => {
+                const m = (a.getAttribute('href') || '').match(/\/video\/(\d+)/);
+                if (!m) return;
+                const img = a.querySelector('img');
+                const r = a.getBoundingClientRect();
+                if (r.width < 60 || r.height < 60) return;
+                out.push({ id: m[1], cover: img ? img.getAttribute('src') || '' : '', text: (a.innerText || '').replace(/\s+/g, ' ').trim() });
+            });
+            return out;
+        });
+        const list = arr || [];
+        let added = 0;
+        for (const x of list) {
+            const cur = items.get(x.id);
+            if (cur) {
+                if (cur.folder === '(根)' && folder) cur.folder = folder;
+                continue;
+            }
+            upsert({ id: x.id, title: cleanTitle(x.text) || '抖音视频 ' + x.id, author: '', duration: 0, cover: x.cover || '', folder: folder });
+            added++;
+        }
+        return added;
+    };
+
+    const folderCards = async () => {
+        const arr = await evaluate(() => {
+            const out = [];
+            const seen = new Set();
+            document.querySelectorAll('div,li,a').forEach((e) => {
+                const t = (e.innerText || '').replace(/\s+/g, ' ').trim();
+                const m = t.match(/共\s*(\d+)\s*作品/);
+                if (!m) return;
+                const r = e.getBoundingClientRect();
+                if (r.width < 80 || r.width > 620 || r.height < 80 || r.height > 360) return;
+                const key = Math.round(r.x / 8) + ',' + Math.round(r.y / 8);
+                if (seen.has(key)) return;
+                seen.add(key);
+                const name = t.split(/共\s*\d+\s*作品/)[0].trim().slice(-30) || '收藏夹';
+                out.push({ name, cnt: Number(m[1]) || 0, x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) });
+            });
+            out.sort((a, b) => a.cnt - b.cnt);
+            return out;
+        });
+        return arr || [];
+    };
+
+    const scrollAll = async (label, maxRound) => {
+        let stable = 0;
+        let last = -1;
+        for (let i = 0; i < maxRound; i++) {
+            await evaluate(() => {
+                const b = document.querySelector('[data-e2e="scroll-list"]') || document.scrollingElement;
+                if (b) b.scrollTop = b.scrollHeight;
+                window.scrollTo(0, document.documentElement.scrollHeight);
+            });
+            await sleep(900);
+            await collectDom(label);
+            if (items.size === last) stable++;
+            else stable = 0;
+            last = items.size;
+            if (stable >= 5) break;
+        }
+    };
+
+    try {
+        log('打开收藏页');
+        await page.goto(FAV_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+        await sleep(6000);
+
+        const bodyText = (await evaluate(() => (document.body.innerText || '').slice(0, 800))) || '';
+        if (/扫码登录|登录后查看|请登录/.test(bodyText) && !/收藏/.test(bodyText)) {
+            log('页面要求登录');
+            process.exitCode = 2;
+            return;
+        }
+        if (/验证码|安全验证|拖动滑块/.test(bodyText)) {
+            log('触发风控验证：' + bodyText.slice(0, 120).replace(/\s+/g, ' '));
+            process.exitCode = 3;
+            return;
+        }
+        log('页面就绪');
+
+        let cards = await folderCards();
+        log('识别到收藏夹 ' + cards.length + ' 个：' + cards.map((c) => c.name + '(' + c.cnt + ')').join(' , '));
+
+        for (let i = 0; i < cards.length && i < 40; i++) {
+            const c = cards[i];
+            state.currentFolder = c.name;
+            log('进入《' + c.name + '》');
+            await page.mouse.click(c.x, c.y);
+            await sleep(4500);
+            await collectDom(c.name);
+            await scrollAll(c.name, 40);
+            log('《' + c.name + '》累计 ' + items.size + ' 条');
+            await page.goBack({ waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {});
+            await sleep(4000);
+            const again = await folderCards();
+            if (again.length === cards.length) cards = again;
+        }
+
+        // 平铺的「视频 / 音乐」收藏
+        for (const sub of ['视频', '音乐']) {
+            const ok = await evaluate((name) => {
+                const e = [...document.querySelectorAll('.semi-tabs-tab,div,span')].find((x) => {
+                    const r = x.getBoundingClientRect();
+                    return (x.innerText || '').trim() === name && r.width > 10 && r.height > 10 && r.height < 60;
+                });
+                if (e) {
+                    e.click();
+                    return 'ok';
+                }
+                return 'no';
+            }, sub);
+            if (ok !== 'ok') continue;
+            await sleep(4000);
+            await collectDom(sub + '收藏');
+            await scrollAll(sub + '(平铺)', 20);
+        }
+
+        const all = [...items.values()];
+        log('抓取结束：' + all.length + ' 条');
+
+        // 接口没给账号信息时，从页面补一次
+        if (!account || !account.douyinId) {
+            const dom = await evaluate(() => {
+                const t = document.body.innerText || '';
+                const m = t.match(/抖音号[:：]\s*([A-Za-z0-9_.\-]+)/);
+                const title = (document.title || '').replace(/\s*-\s*抖音\s*$/, '');
+                return { id: m ? m[1] : '', nick: title };
+            });
+            if (dom) {
+                account = {
+                    douyinId: (account && account.douyinId) || dom.id || '',
+                    nickname: (account && account.nickname) || dom.nick || '',
+                    secUid: (account && account.secUid) || '',
+                };
+            }
+        }
+        if (account && (account.douyinId || account.nickname)) {
+            log('写入账号信息：' + account.nickname + ' / ' + account.douyinId);
+        }
+
+        if (!all.length) {
+            // 空收藏是合法的，但如果连文件夹都没识别到，说明多半没登录/被风控
+            if (!folders.length && !cards.length) {
+                log('既没有收藏夹也没有内容，判定为登录态失效或被风控');
+                process.exitCode = 2;
+                return;
+            }
+        }
+
+        const payload = {
+            grabbedAt: new Date().toISOString(),
+            account: account || { douyinId: '', nickname: '', secUid: '' },
+            folders: folders.length ? folders : cards.map((c) => ({ name: c.name, count: c.cnt })),
+            total: all.length,
+            items: all,
+        };
+        fs.writeFileSync(OUT, JSON.stringify(payload, null, 1), 'utf8');
+        log('已写入 ' + OUT);
+        all.slice(0, 10).forEach((x) => log('  · ' + x.title.slice(0, 40) + ' | ' + (x.author || '?') + ' | ' + Math.round(x.duration / 60) + '分'));
+    } catch (e) {
+        console.error('抓取失败：' + e.message);
+        process.exitCode = 1;
+    } finally {
+        await browser.close().catch(() => {});
+    }
+})();

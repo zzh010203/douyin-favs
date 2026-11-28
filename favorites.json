@@ -1,0 +1,34 @@
+{
+ "grabbedAt": "2026-11-28T12:36:47.419Z",
+ "account": {
+  "douyinId": "1234371656",
+  "nickname": "双刀流",
+  "secUid": "MS4wLjABAAAApah6LgsVAY-DlK2JLhmYV0g3jjVk-p3txiiGwCoBytk"
+ },
+ "folders": [
+  {
+   "id": "7712991108426667835",
+   "name": "音乐",
+   "count": 2
+  }
+ ],
+ "total": 2,
+ "items": [
+  {
+   "id": "7689848458065238939",
+   "title": "家人们，你们觉得呢？ 由于阿魏白天要卖车和修车，每天下午直播的时候老会有事，现在计划把直播时间调整到晚上20：00开始，家人们，你们觉得呢？",
+   "author": "九号电动车阿魏（响水御景豪庭店）",
+   "duration": 23,
+   "cover": "https://p3-pc-sign.douyinpic.com/tos-cn-p-0015/osBK3GfnAT3eqiqAo6yBAACGitIA1E3g9ZO71B~tplv-dy-cropcenter:323:430.jpeg?lk3s=138a59ce&x-expires=2111227200&x-signature=gdOsqM55gx4aHVWg1YJPNKxhq%2F8%3D&from=327834062&s=PackSourceEnum_COLLECTION&se=true&sh=323_430&sc=cover&biz_tag=pcweb_cover&l=20261128203617D26C69FABF74D84B3DED",
+   "folder": "音乐"
+  },
+  {
+   "id": "7711948653899943204",
+   "title": "【粤语emo篇】“释怀 才是最终认识自己和理解别人的方式”",
+   "author": "芊佰渡",
+   "duration": 2061,
+   "cover": "https://p9-pc-sign.douyinpic.com/tos-cn-i-dy/9f9bb89b2dca42dc91ee77b6e3884ad1~tplv-dy-cropcenter:323:430.jpeg?lk3s=138a59ce&x-expires=2111227200&x-signature=cetrM76wPHG33m%2FWgfGOPQqGNY4%3D&from=327834062&s=PackSourceEnum_COLLECTION&se=true&sh=323_430&sc=cover&biz_tag=pcweb_cover&l=20261128203617D26C69FABF74D84B3DED",
+   "folder": "音乐"
+  }
+ ]
+}
