@@ -45,12 +45,7 @@ jobs:
         env:
           DY_STATE: ${{ secrets.DY_STATE }}
           OUT_FILE: favorites.json
-        run: |
-          if command -v xvfb-run >/dev/null 2>&1; then
-            HEADFUL=1 xvfb-run --auto-servernum node tools/ci/grab.js
-          else
-            node tools/ci/grab.js
-          fi
+        run: node tools/ci/grab.js
 
       - name: 抓取失败时提示
         if: failure() && steps.grab.outcome == 'failure'
