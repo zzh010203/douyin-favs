@@ -64,16 +64,27 @@ jobs:
           exit 1
 
       - name: 提交结果
+        env:
+          BRANCH: ${{ github.ref_name }}
         run: |
+          set -o pipefail
           git config user.name "favs-bot"
           git config user.email "favs-bot@users.noreply.github.com"
+          echo "::notice::当前分支 ${BRANCH} / HEAD $(git rev-parse --short HEAD) / 收藏条数 $(node -e "console.log(require('./favorites.json').items.length)" 2>/dev/null || echo '?')"
           if git diff --quiet -- favorites.json; then
             echo "收藏没有变化，跳过提交"
             exit 0
           fi
           git add favorites.json
-          git commit -m "chore: 同步抖音收藏 $(date -u '+%Y-%m-%d %H:%M UTC')"
-          git push
+          if ! git commit -m "chore: 同步抖音收藏 $(date -u '+%Y-%m-%d %H:%M UTC')" > /tmp/commit.log 2>&1; then
+            echo "::error::git commit 失败：$(tr '\n' ' ' < /tmp/commit.log | head -c 300)"
+            exit 1
+          fi
+          # 显式指定目标分支：checkout 有时是 detached HEAD，裸 git push 会失败
+          if ! git push origin "HEAD:${BRANCH}" > /tmp/push.log 2>&1; then
+            echo "::error::git push 失败：$(tr '\n' ' ' < /tmp/push.log | head -c 400)"
+            exit 1
+          fi
 
       - name: 刷新 jsDelivr 缓存
         env:
