@@ -1,0 +1,88 @@
+name: 抖音收藏同步
+
+# 用法：把这个文件放到仓库的 .github/workflows/favs.yml
+# 前置：仓库 Secret 里配置 DY_STATE（由 tools/ci/export-state.js 生成）
+
+on:
+  schedule:
+    # 每 5 分钟一次（GitHub 允许的最小间隔）。公开仓库的 Actions 分钟数不计量，
+    # 实际仍会有 2～10 分钟排队延迟，做不到秒级
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - 'tools/ci/**'
+      - '.github/workflows/favs.yml'
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: favs-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 安装 Playwright
+        run: |
+          npm init -y >/dev/null 2>&1 || true
+          npm i --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+
+      - name: 抓取收藏
+        id: grab
+        env:
+          DY_STATE: ${{ secrets.DY_STATE }}
+          OUT_FILE: favorites.json
+        run: |
+          if command -v xvfb-run >/dev/null 2>&1; then
+            HEADFUL=1 xvfb-run --auto-servernum node tools/ci/grab.js
+          else
+            node tools/ci/grab.js
+          fi
+
+      - name: 抓取失败时提示
+        if: failure() && steps.grab.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "::error::抓取失败。最常见原因是登录态过期，或触发了抖音验证码。"
+          echo "处理：在本机跑 node tools/ci/export-state.js，把生成的 dy_state.txt 更新到 Secret DY_STATE。"
+          # 同时开一个 issue 提醒，避免登录过期后一直静默失败（已存在未关闭的就不再开）
+          n=$(gh issue list --state open --search '抖音收藏同步失败 in:title' --json number --jq 'length' 2>/dev/null || echo 0)
+          if [ "$n" = "0" ]; then
+            gh issue create \
+              --title "抖音收藏同步失败 $(date -u '+%Y-%m-%d %H:%M UTC')" \
+              --body "自动任务抓取失败，通常是登录态过期。处理步骤：本机运行 \`node tools/ci/export-state.js\`，把 \`dy_state.txt\` 内容更新到 Secret \`DY_STATE\`，再手动 Run workflow 验证。" || true
+          fi
+          exit 1
+
+      - name: 提交结果
+        run: |
+          git config user.name "favs-bot"
+          git config user.email "favs-bot@users.noreply.github.com"
+          if git diff --quiet -- favorites.json; then
+            echo "收藏没有变化，跳过提交"
+            exit 0
+          fi
+          git add favorites.json
+          git commit -m "chore: 同步抖音收藏 $(date -u '+%Y-%m-%d %H:%M UTC')"
+          git push
+
+      - name: 刷新 jsDelivr 缓存
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          curl -s -m 20 "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${BRANCH}/favorites.json" || true
+          echo "已请求刷新 CDN 缓存（失败无妨，raw 地址始终最新）"
