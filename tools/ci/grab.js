@@ -113,6 +113,7 @@ function readFolders(node, depth, out) {
             storageState = JSON.parse(buf.toString('utf8'));
             log('已从 DY_STATE 载入存储状态');
         } catch (e) {
+            console.log('::error::DY_STATE 解析失败：' + e.message);
             console.error('DY_STATE 解析失败：' + e.message);
             process.exit(1);
         }
@@ -126,7 +127,15 @@ function readFolders(node, depth, out) {
 
     const raw = process.env.DY_COOKIE || '';
     const cookies = raw ? parseCookie(raw) : [];
+    // 把关键环境写进注解，失败时不用翻日志也能看到
+    console.log(
+        '::notice::环境 DY_STATE=' + (process.env.DY_STATE ? process.env.DY_STATE.length + '字符' : '未设置') +
+        ' / DY_COOKIE=' + (process.env.DY_COOKIE ? process.env.DY_COOKIE.length + '字符' : '未设置') +
+        ' / storageState=' + (storageState ? '已载入' : '无') +
+        ' / node=' + process.version
+    );
     if (!storageState && !cookies.length) {
+        console.log('::error::既没有 DY_STATE 也没有 DY_COOKIE，Secret 没配或名字写错');
         console.error('既没有 DY_STATE 也没有 DY_COOKIE');
         process.exit(1);
     }
@@ -140,8 +149,9 @@ function readFolders(node, depth, out) {
     log('cookie ' + cookies.length + ' 条，开始启动浏览器');
 
     const launchOpts = {
-        // CI 里用 xvfb 跑「有头」模式，比 headless 更不容易被判定为机器人
-        headless: process.env.HEADFUL ? false : true,
+        // 只用无头模式：本地实测 storageState + 无头可以正常过，xvfb 有头在 CI 里容易起不来
+        headless: true,
+        chromiumSandbox: false,
         args: ['--no-sandbox', '--disable-dev-shm-usage', '--lang=zh-CN', '--disable-blink-features=AutomationControlled'],
     };
     if (process.env.CHROME_PATH) launchOpts.executablePath = process.env.CHROME_PATH;
@@ -206,6 +216,7 @@ function readFolders(node, depth, out) {
             } catch (e) {}
         }
 
+        try {
         const isFolder = u.indexOf('/aweme/v1/web/collects/list/') >= 0;
         const isVideos =
             u.indexOf('/aweme/v1/web/collects/video/list/') >= 0 ||
@@ -224,6 +235,9 @@ function readFolders(node, depth, out) {
             const before = items.size;
             harvest(j, 0, upsert, state);
             if (items.size !== before) log('接口：新增 ' + (items.size - before) + ' 条（当前夹 ' + state.currentFolder + '）');
+        }
+        } catch (e) {
+            // 事件回调里的异常不能让进程崩掉（Node 会当 unhandledRejection 直接退出）
         }
     });
 
@@ -306,14 +320,19 @@ function readFolders(node, depth, out) {
         log('打开收藏页');
         await page.goto(FAV_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
         await sleep(6000);
+        const landed = page.url();
+        log('落地地址：' + landed);
+        console.log('::notice::落地地址 ' + landed + ' | 标题 ' + (await page.title().catch(() => '')));
 
         const bodyText = (await evaluate(() => (document.body.innerText || '').slice(0, 800))) || '';
         if (/扫码登录|登录后查看|请登录/.test(bodyText) && !/收藏/.test(bodyText)) {
+            console.log('::error::页面要求登录（登录态可能已过期）');
             log('页面要求登录');
             process.exitCode = 2;
             return;
         }
         if (/验证码|安全验证|拖动滑块/.test(bodyText)) {
+            console.log('::error::触发风控验证：' + bodyText.slice(0, 100).replace(/\s+/g, ' '));
             log('触发风控验证：' + bodyText.slice(0, 120).replace(/\s+/g, ' '));
             process.exitCode = 3;
             return;
@@ -383,6 +402,7 @@ function readFolders(node, depth, out) {
         if (!all.length) {
             // 空收藏是合法的，但如果连文件夹都没识别到，说明多半没登录/被风控
             if (!folders.length && !cards.length) {
+                console.log('::error::没有识别到任何收藏夹，页面可能是登录页或风控页；落地地址 ' + page.url());
                 log('既没有收藏夹也没有内容，判定为登录态失效或被风控');
                 process.exitCode = 2;
                 return;
@@ -400,7 +420,9 @@ function readFolders(node, depth, out) {
         log('已写入 ' + OUT);
         all.slice(0, 10).forEach((x) => log('  · ' + x.title.slice(0, 40) + ' | ' + (x.author || '?') + ' | ' + Math.round(x.duration / 60) + '分'));
     } catch (e) {
-        console.error('抓取失败：' + e.message);
+        const msg = String((e && e.message) || e).replace(/\s+/g, ' ').slice(0, 300);
+        console.log('::error::抓取异常：' + msg);
+        console.error('抓取失败：' + msg);
         process.exitCode = 1;
     } finally {
         await browser.close().catch(() => {});
