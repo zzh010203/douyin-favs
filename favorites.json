@@ -1,11 +1,17 @@
 {
- "grabbedAt": "2026-11-28T20:52:09.044Z",
+ "grabbedAt": "2026-11-29T01:43:16.830Z",
  "account": {
   "douyinId": "1234371656",
   "nickname": "双刀流",
   "secUid": "MS4wLjABAAAApah6LgsVAY-DlK2JLhmYV0g3jjVk-p3txiiGwCoBytk"
  },
- "folders": [],
+ "folders": [
+  {
+   "id": "7712991108426667835",
+   "name": "音乐",
+   "count": 4
+  }
+ ],
  "total": 4,
  "items": [
   {
@@ -13,32 +19,32 @@
    "title": "【回忆杀】“原来2018年已经是8年前了”",
    "author": "芊佰渡",
    "duration": 2092,
-   "cover": "https://p3-pc-sign.douyinpic.com/tos-cn-i-dy/66631d8f065a4d51a4b31ab1573b3d11~tplv-dy-cropcenter:323:430.jpeg?lk3s=138a59ce&x-expires=2111256000&x-signature=qfEwZ6seXqvGS46l2dUB1OS9HRc%3D&from=327834062&s=PackSourceEnum_COLLECTION&se=true&sh=323_430&sc=cover&biz_tag=pcweb_cover&l=202611290451507C356F9A73E9AA9A2527",
-   "folder": "视频收藏"
+   "cover": "https://p3-pc-sign.douyinpic.com/tos-cn-i-dy/66631d8f065a4d51a4b31ab1573b3d11~tplv-dy-cropcenter:323:430.jpeg?lk3s=138a59ce&x-expires=2111274000&x-signature=NhmsGaWWd3cJtl8K%2BzNJjt0yMXs%3D&from=327834062&s=PackSourceEnum_COLLECTION&se=true&sh=323_430&sc=cover&biz_tag=pcweb_cover&l=2026112909430071751E1D2074DD6D76C7",
+   "folder": "音乐"
   },
   {
    "id": "7713146776723700081",
    "title": "嫁给心爱的人 又何尝不是打了一场胜仗@会6馍",
    "author": "悦y",
    "duration": 15,
-   "cover": "https://p3-pc-sign.douyinpic.com/tos-cn-i-0813c000-ce/owIVQAJA7NsFAeDWQFAHftYw4QvBfEAg8cTDEs~tplv-dy-cropcenter:323:430.jpeg?lk3s=138a59ce&x-expires=2111256000&x-signature=VUZbbTQIfOzi1wvsJzJO%2BxqBmGw%3D&from=327834062&s=PackSourceEnum_COLLECTION&se=true&sh=323_430&sc=cover&biz_tag=pcweb_cover&l=202611290451507C356F9A73E9AA9A2527",
-   "folder": "视频收藏"
+   "cover": "https://p3-pc-sign.douyinpic.com/tos-cn-i-0813c000-ce/owIVQAJA7NsFAeDWQFAHftYw4QvBfEAg8cTDEs~tplv-dy-cropcenter:323:430.jpeg?lk3s=138a59ce&x-expires=2111274000&x-signature=2flesvyTZ%2FBg8RokKiFp2oIjIzU%3D&from=327834062&s=PackSourceEnum_COLLECTION&se=true&sh=323_430&sc=cover&biz_tag=pcweb_cover&l=2026112909430071751E1D2074DD6D76C7",
+   "folder": "音乐"
   },
   {
    "id": "7689848458065238939",
    "title": "家人们，你们觉得呢？ 由于阿魏白天要卖车和修车，每天下午直播的时候老会有事，现在计划把直播时间调整到晚上20：00开始，家人们，你们觉得呢？",
    "author": "九号电动车阿魏（响水御景豪庭店）",
    "duration": 23,
-   "cover": "https://p3-pc-sign.douyinpic.com/tos-cn-p-0015/osBK3GfnAT3eqiqAo6yBAACGitIA1E3g9ZO71B~tplv-dy-cropcenter:323:430.jpeg?lk3s=138a59ce&x-expires=2111256000&x-signature=R6CI%2BC4Nt4V3%2FnZesZ5jq43uMt0%3D&from=327834062&s=PackSourceEnum_COLLECTION&se=true&sh=323_430&sc=cover&biz_tag=pcweb_cover&l=202611290451507C356F9A73E9AA9A2527",
-   "folder": "视频收藏"
+   "cover": "https://p3-pc-sign.douyinpic.com/tos-cn-p-0015/osBK3GfnAT3eqiqAo6yBAACGitIA1E3g9ZO71B~tplv-dy-cropcenter:323:430.jpeg?lk3s=138a59ce&x-expires=2111274000&x-signature=P3g9ChJJinH7bFJwRM8T3sl7a98%3D&from=327834062&s=PackSourceEnum_COLLECTION&se=true&sh=323_430&sc=cover&biz_tag=pcweb_cover&l=2026112909430071751E1D2074DD6D76C7",
+   "folder": "音乐"
   },
   {
    "id": "7711948653899943204",
    "title": "【粤语emo篇】“释怀 才是最终认识自己和理解别人的方式”",
    "author": "芊佰渡",
    "duration": 2061,
-   "cover": "https://p3-pc-sign.douyinpic.com/tos-cn-i-dy/9f9bb89b2dca42dc91ee77b6e3884ad1~tplv-dy-cropcenter:323:430.jpeg?lk3s=138a59ce&x-expires=2111256000&x-signature=wOHj36qeuUGAwMWQsVQeTGFB%2Bls%3D&from=327834062&s=PackSourceEnum_COLLECTION&se=true&sh=323_430&sc=cover&biz_tag=pcweb_cover&l=202611290451507C356F9A73E9AA9A2527",
-   "folder": "视频收藏"
+   "cover": "https://p3-pc-sign.douyinpic.com/tos-cn-i-dy/9f9bb89b2dca42dc91ee77b6e3884ad1~tplv-dy-cropcenter:323:430.jpeg?lk3s=138a59ce&x-expires=2111274000&x-signature=8qR0lqT%2BflDPkY70RDTUnkfvfko%3D&from=327834062&s=PackSourceEnum_COLLECTION&se=true&sh=323_430&sc=cover&biz_tag=pcweb_cover&l=2026112909430071751E1D2074DD6D76C7",
+   "folder": "音乐"
   }
  ]
 }
