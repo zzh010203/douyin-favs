@@ -79,6 +79,14 @@ function harvest(node, depth, onItem, state) {
             author: (node.author || {}).nickname || music.author || '',
             duration: Math.round((v.duration || music.duration || 0) / 1000),
             cover: cover,
+            // 视频里用的那首 BGM，才是「歌名 + 歌手」级别的信息。
+            // 视频标题往往是「家人们你们觉得呢…」这种话，拿它去搜歌一定搜不到。
+            musicTitle: cleanTitle(music.title || ''),
+            musicAuthor: cleanTitle(music.author || ''),
+            musicId: music.id_str || (music.id ? String(music.id) : ''),
+            // 视频直链：签名由抖音自己算，dl-audio.js 拿它下载转 MP3。
+            // 会过期（几小时），所以「抓一次 → 转一次」连着做。
+            videoUrls: (((v.play_addr || {}).url_list) || []).filter(Boolean).slice(0, 3),
             folder: state.currentFolder,
         });
         return;
@@ -199,6 +207,10 @@ function readFolders(node, depth, out) {
             author: rec.author || old.author || '',
             duration: rec.duration || old.duration || 0,
             cover: rec.cover || old.cover || '',
+            musicTitle: rec.musicTitle || old.musicTitle || '',
+            musicAuthor: rec.musicAuthor || old.musicAuthor || '',
+            musicId: rec.musicId || old.musicId || '',
+            videoUrls: (rec.videoUrls && rec.videoUrls.length ? rec.videoUrls : old.videoUrls) || [],
             folder: forceFolder ? rec.folder || old.folder || '' : old.folder || rec.folder || '',
         });
     }
