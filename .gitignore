@@ -1,0 +1,9 @@
+# CI 每次都要在仓库根目录 npm i playwright，不忽略的话会被 git add -A 扫进仓库
+node_modules/
+package.json
+package-lock.json
+
+# 转码临时文件
+audio/*.mp4
+audio/*.part
+*.log
