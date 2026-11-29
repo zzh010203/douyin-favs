@@ -50,6 +50,17 @@ jobs:
           OUT_FILE: favorites.json
         run: node tools/ci/grab.js
 
+      - name: 转码收藏音频
+        env:
+          MAX_SEC: 2700
+          MAX_MB: 150
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+          node tools/ci/audio.js || echo "::warning::音频转码失败，本次跳过（不影响收藏同步）"
+
       - name: 抓取失败时提示
         if: failure() && steps.grab.outcome == 'failure'
         env:
@@ -74,18 +85,19 @@ jobs:
           git config user.name "favs-bot"
           git config user.email "favs-bot@users.noreply.github.com"
           echo "::notice::当前分支 ${BRANCH} / HEAD $(git rev-parse --short HEAD) / 收藏条数 $(node -e "console.log(require('./favorites.json').items.length)" 2>/dev/null || echo '?')"
-          if git diff --quiet -- favorites.json; then
-            echo "收藏没有变化，跳过提交"
+          if ! git status --porcelain | grep -q .; then
+            echo "收藏和音频都没有变化，跳过提交"
             exit 0
           fi
-          git add favorites.json
+          git add -A
           if ! git commit -m "chore: 同步抖音收藏 $(date -u '+%Y-%m-%d %H:%M UTC')" > /tmp/commit.log 2>&1; then
             echo "::error::git commit 失败：$(tr '\n' ' ' < /tmp/commit.log | head -c 300)"
             exit 1
           fi
 
-          # 远端可能在本次运行期间多了提交（比如你手动改了工作流），
-          # 直接 push 会被 rejected，所以先同步再重试
+          # 远端可能在本次运行期间多了提交（比如你手动改了工作流，或两次运行撞在一起），
+          # 直接 push 会被 rejected。这里不用 rebase（同一文件必然冲突），
+          # 而是「保留刚抓到的文件 → 重置到远端最新 → 重新提交」，永远不会冲突
           pushed=""
           for attempt in 1 2 3; do
             if git push origin "HEAD:${BRANCH}" > /tmp/push.log 2>&1; then
@@ -93,12 +105,15 @@ jobs:
               break
             fi
             if grep -qE "fetch first|non-fast-forward|Updates were rejected" /tmp/push.log; then
-              echo "::warning::远端有新提交，第 ${attempt} 次同步后重试"
+              echo "::warning::远端有新提交，同步后重新提交（第 ${attempt} 次）"
+              cp favorites.json /tmp/favorites.keep
+              [ -f audio-index.json ] && cp audio-index.json /tmp/audio-index.keep || true
               git fetch origin "${BRANCH}" > /tmp/fetch.log 2>&1 || true
-              if ! git rebase FETCH_HEAD > /tmp/rebase.log 2>&1; then
-                echo "::error::同步远端失败：$(tr '\n' ' ' < /tmp/rebase.log | head -c 300)"
-                exit 1
-              fi
+              git reset --hard FETCH_HEAD >> /tmp/fetch.log 2>&1 || true
+              cp /tmp/favorites.keep favorites.json
+              [ -f /tmp/audio-index.keep ] && cp /tmp/audio-index.keep audio-index.json || true
+              git add -A
+              git commit -m "chore: 同步抖音收藏 $(date -u '+%Y-%m-%d %H:%M UTC')" >> /tmp/commit.log 2>&1 || true
               continue
             fi
             break

@@ -1,0 +1,197 @@
+/**
+ * 收藏视频 → MP3（CI 与本地通用）
+ *
+ * 输入：favorites.json 里的 videoUrls（由 grab.js 抓取时写入）
+ * 输出：
+ *   audio/<awemeId>.mp3
+ *   audio-index.json     放在仓库根目录，插件直接读它
+ *
+ * 规则：
+ *   - 已有 MP3 的跳过（Actions 每次 checkout 都带着历史文件，所以只在有新增时才干活）
+ *   - 超过 MAX_SEC（默认 45 分钟）的跳过，避免一个几小时的直播回放把仓库撑爆
+ *   - 超过 MAX_MB（默认 150MB）的源文件跳过
+ *
+ * 环境变量：
+ *   FFMPEG     ffmpeg 路径，默认用 PATH 里的 ffmpeg
+ *   MAX_SEC    默认 2700
+ *   MAX_MB     默认 150
+ *   FORCE=1    重转已有文件
+ */
+const fs = require('fs');
+const path = require('path');
+const https = require('https');
+const { spawnSync } = require('child_process');
+
+const BASE = path.resolve(__dirname, '..', '..');
+const AUDIO_DIR = path.join(BASE, 'audio');
+const FAVS = path.join(BASE, 'favorites.json');
+const INDEX = path.join(BASE, 'audio-index.json');
+
+const MAX_SEC = Number(process.env.MAX_SEC || 2700);
+const MAX_MB = Number(process.env.MAX_MB || 150);
+const FORCE = process.env.FORCE === '1';
+const UA =
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+const log = (...a) => console.log(a.join(' '));
+
+function ffmpegPath() {
+    if (process.env.FFMPEG) return process.env.FFMPEG;
+    const probe = spawnSync('ffmpeg', ['-version'], { encoding: 'utf8' });
+    if (probe.status === 0) return 'ffmpeg';
+    try {
+        return require('@ffmpeg-installer/ffmpeg').path;
+    } catch (e) {
+        return '';
+    }
+}
+
+function download(url) {
+    return new Promise((resolve, reject) => {
+        const req = https.get(
+            url,
+            {
+                headers: {
+                    'User-Agent': UA,
+                    Referer: 'https://www.douyin.com/',
+                    Accept: '*/*',
+                },
+            },
+            (res) => {
+                if ([301, 302, 303, 307].indexOf(res.statusCode) >= 0) {
+                    res.resume();
+                    resolve(download(res.headers.location));
+                    return;
+                }
+                if (res.statusCode !== 200 && res.statusCode !== 206) {
+                    res.resume();
+                    reject(new Error('HTTP ' + res.statusCode));
+                    return;
+                }
+                const total = Number(res.headers['content-length'] || 0);
+                if (total && total > MAX_MB * 1024 * 1024) {
+                    res.destroy();
+                    reject(new Error('文件过大 ' + Math.round(total / 1048576) + 'MB'));
+                    return;
+                }
+                const chunks = [];
+                res.on('data', (c) => chunks.push(c));
+                res.on('end', () => resolve(Buffer.concat(chunks)));
+            }
+        );
+        req.setTimeout(180000, () => req.destroy(new Error('下载超时')));
+        req.on('error', reject);
+    });
+}
+
+async function main() {
+    if (!fs.existsSync(FAVS)) {
+        log('没有 favorites.json，跳过转码');
+        return;
+    }
+    const ff = ffmpegPath();
+    if (!ff) {
+        log('没有 ffmpeg，跳过转码（CI 里 ubuntu-latest 自带；本地用 npm i @ffmpeg-installer/ffmpeg）');
+        return;
+    }
+    if (!fs.existsSync(AUDIO_DIR)) fs.mkdirSync(AUDIO_DIR, { recursive: true });
+
+    const data = JSON.parse(fs.readFileSync(FAVS, 'utf8'));
+    const items = data.items || [];
+    let idx = { generatedAt: '', files: {} };
+    if (fs.existsSync(INDEX)) {
+        try {
+            idx = JSON.parse(fs.readFileSync(INDEX, 'utf8'));
+        } catch (e) {}
+    }
+    idx.files = idx.files || {};
+
+    // 清掉指向不存在文件的旧记录
+    Object.keys(idx.files).forEach((k) => {
+        const f = idx.files[k];
+        if (!f || !f.file || !fs.existsSync(path.join(AUDIO_DIR, f.file))) {
+            delete idx.files[k];
+        }
+    });
+
+    let made = 0;
+    let skip = 0;
+    let fail = 0;
+
+    for (const it of items) {
+        const id = String(it.id || '');
+        if (!id) continue;
+        const mp3 = path.join(AUDIO_DIR, id + '.mp3');
+        if (!FORCE && fs.existsSync(mp3) && fs.statSync(mp3).size > 1024) {
+            skip++;
+            if (!idx.files[id]) {
+                idx.files[id] = {
+                    file: id + '.mp3',
+                    bytes: fs.statSync(mp3).size,
+                    duration: it.duration || 0,
+                    title: it.title || '',
+                };
+            }
+            continue;
+        }
+        const dur = Number(it.duration || 0);
+        if (dur > MAX_SEC) {
+            log('跳过（' + Math.round(dur / 60) + ' 分钟，超过上限）：' + String(it.title || '').slice(0, 24));
+            skip++;
+            continue;
+        }
+        const urls = it.videoUrls || [];
+        if (!urls.length) {
+            log('跳过（没有直链，需要重新抓取）：' + String(it.title || '').slice(0, 24));
+            fail++;
+            continue;
+        }
+
+        log('转码 [' + (dur >= 60 ? Math.round(dur / 60) + '分' : dur + '秒') + '] ' + String(it.title || '').slice(0, 30));
+        const mp4 = path.join(AUDIO_DIR, id + '.mp4');
+        let got = false;
+        for (let i = 0; i < urls.length; i++) {
+            try {
+                const buf = await download(urls[i]);
+                fs.writeFileSync(mp4, buf);
+                log('  下载 ' + (buf.length / 1048576).toFixed(1) + 'MB（镜像 ' + (i + 1) + '）');
+                got = true;
+                break;
+            } catch (e) {
+                log('  镜像 ' + (i + 1) + ' 失败：' + e.message);
+            }
+        }
+        if (!got) {
+            fail++;
+            continue;
+        }
+
+        const bitrate = dur >= 600 ? '96k' : '160k';
+        const r = spawnSync(
+            ff,
+            ['-hide_banner', '-loglevel', 'error', '-y', '-i', mp4, '-vn', '-codec:a', 'libmp3lame', '-b:a', bitrate, mp3],
+            { encoding: 'utf8' }
+        );
+        try {
+            fs.unlinkSync(mp4);
+        } catch (e) {}
+        if (r.status !== 0 || !fs.existsSync(mp3)) {
+            log('  转码失败：' + String(r.stderr || '').slice(0, 160));
+            fail++;
+            continue;
+        }
+        const size = fs.statSync(mp3).size;
+        idx.files[id] = { file: id + '.mp3', bytes: size, duration: dur, title: it.title || '' };
+        made++;
+        log('  完成 ' + (size / 1048576).toFixed(1) + 'MB / ' + bitrate);
+    }
+
+    idx.generatedAt = new Date().toISOString();
+    fs.writeFileSync(INDEX, JSON.stringify(idx, null, 1));
+    log('转码结束：新增 ' + made + '，跳过 ' + skip + '，失败 ' + fail + '；索引共 ' + Object.keys(idx.files).length + ' 条');
+}
+
+main().catch(function (e) {
+    console.error("转码异常：" + e.message);
+    process.exit(1);
+});
