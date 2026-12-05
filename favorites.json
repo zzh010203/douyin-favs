@@ -1,98 +1,124 @@
 {
- "grabbedAt": "2026-12-05T12:08:58.092Z",
+ "grabbedAt": "2026-12-05T12:19:44.619Z",
  "account": {
   "douyinId": "1234371656",
   "nickname": "双刀流",
   "secUid": "MS4wLjABAAAApah6LgsVAY-DlK2JLhmYV0g3jjVk-p3txiiGwCoBytk"
  },
- "folders": [
-  {
-   "id": "7712991108426667835",
-   "name": "音乐",
-   "count": 5
-  }
- ],
- "total": 5,
+ "folders": [],
+ "total": 7,
  "items": [
+  {
+   "id": "7706511151487667494",
+   "title": "2个半小时（160分钟）全女声跑高速必听Dj超长串烧【下集】",
+   "author": "Dj 阿野",
+   "duration": 2999,
+   "cover": "https://p3-pc-sign.douyinpic.com/tos-cn-i-dy/1d9e2d27859e4f8d80a0d67d5148efcc~tplv-dy-cropcenter:323:430.jpeg?lk3s=138a59ce&x-expires=2111832000&x-signature=gJ3x7ZIkyZ%2BDQseKciaRhwIl6kI%3D&from=327834062&s=PackSourceEnum_COLLECTION&se=true&sh=323_430&sc=cover&biz_tag=pcweb_cover&l=202612052019279A51EBCAF31EBA56433E",
+   "musicTitle": "@Dj 阿野创作的原声",
+   "musicAuthor": "Dj 阿野",
+   "musicId": "7706512222318873344",
+   "videoUrls": [
+    "https://v5-dy-ov-experiment.zjcdn.com/c232a65072effa1adede31ce4f9ce2c9/6b143736/video/tos/cn/tos-cn-ve-15/oweoQeL0yECL45eQ6IhQ0pABqw2Aori3GD20If/?a=6383&ch=42&cr=3&dr=0&lr=all&cd=0%7C0%7C0%7C3&cv=1&br=2329&bt=2329&cs=0&ds=4&ft=CZdgCYlIDyjNbRVQ9wBG~LXhd.5c7Rf03-ApQX&mime_type=video_mp4&qs=0&rc=NzpkOGZoNDw4NGc7ZWU0ZkBpanRyNnc5cmtpZTMzNGkzM0AzM2I1My82NmAxYy82XzAzYSNrZGMzMmRjYW1hLS1kLWFzcw%3D%3D&btag=80000e00038000&cquery=101r_100B_100H_100K_100o&dy_q=1796473167&feature_id=37f92ebd2877ae8e7eba995d406c5150&l=202612052019279A51EBCAF31EBA56433E",
+    "https://v3-dy-o.zjcdn.com/14abbe11b9712584a15d8610036c7902/6b143736/video/tos/cn/tos-cn-ve-15/oweoQeL0yECL45eQ6IhQ0pABqw2Aori3GD20If/?a=6383&ch=42&cr=3&dr=0&lr=all&cd=0%7C0%7C0%7C3&cv=1&br=2329&bt=2329&cs=0&ds=4&ft=CZdgCYlIDyjNbRVQ9wBG~LXhd.5c7Rf03-ApQX&mime_type=video_mp4&qs=0&rc=NzpkOGZoNDw4NGc7ZWU0ZkBpanRyNnc5cmtpZTMzNGkzM0AzM2I1My82NmAxYy82XzAzYSNrZGMzMmRjYW1hLS1kLWFzcw%3D%3D&btag=80000e00038000&cc=1f&cquery=100K_100o_101r_100B_100H&dy_q=1796473167&feature_id=37f92ebd2877ae8e7eba995d406c5150&l=202612052019279A51EBCAF31EBA56433E&req_cdn_type=",
+    "https://www.douyin.com/aweme/v1/play/?video_id=v0d00fg10000dbpfdhfog65t63fogqng&line=0&file_id=6c31bb9b28fd41c599912e6c85ea6764&sign=b8fd70d2a99d6c2ef3590519faaf7082&is_play_url=1&source=PackSourceEnum_COLLECTION&biz_sign=NRPI1lC4AlkgB1YZ_o3JkfAfESRKvePEcubBttgwfHuwTcZpHc8ClsUQ47rT9VaaOzLa7CA0Ou-V1V2BgVYUedEQ7EnCDGbNHaUZIZuaRMUGyO7s5wbVW7et0I2xs1hA&aid=6383"
+   ],
+   "folder": "视频收藏"
+  },
   {
    "id": "7713913430746402074",
    "title": "32分钟非主流音乐回忆杀",
    "author": "听风吟",
    "duration": 1935,
-   "cover": "https://p3-pc-sign.douyinpic.com/tos-cn-i-dy/10d5591957a24094b7ac72537138a86b~tplv-dy-cropcenter:323:430.jpeg?lk3s=138a59ce&x-expires=2111832000&x-signature=AyRz7%2BLenOhOBVt%2F9sRqNNXSkGE%3D&from=327834062&s=PackSourceEnum_COLLECTION&se=true&sh=323_430&sc=cover&biz_tag=pcweb_cover&l=2026120520082903EF11FD5078573F50E4",
+   "cover": "https://p3-pc-sign.douyinpic.com/tos-cn-i-dy/10d5591957a24094b7ac72537138a86b~tplv-dy-cropcenter:323:430.jpeg?lk3s=138a59ce&x-expires=2111832000&x-signature=AyRz7%2BLenOhOBVt%2F9sRqNNXSkGE%3D&from=327834062&s=PackSourceEnum_COLLECTION&se=true&sh=323_430&sc=cover&biz_tag=pcweb_cover&l=202612052019279A51EBCAF31EBA56433E",
    "musicTitle": "寂寞的咖啡 (Cover 蔡晓)",
    "musicAuthor": "Hbaby",
    "musicId": "6768345924264856331",
    "videoUrls": [
-    "https://v5-dy-ov-experiment.zjcdn.com/4b5821fc20c3d40e54a766ba667804dc/6b14307c/video/tos/cn/tos-cn-ve-15/oUAS0sdQqIFti5EPMrA4waIiFW1dBAMvgNgpc/?a=6383&ch=42&cr=3&dr=0&lr=all&cd=0%7C0%7C0%7C3&cv=1&br=1809&bt=1809&cs=0&ds=4&ft=CZdgCYlIDyjNj0VQ9wEILGXhd.z1iEN03-ApQX&mime_type=video_mp4&qs=0&rc=PDY5ZjszN2Q8Z2YzODdmO0BpajNka3I5cjNuZjMzNGkzM0AxL140MDJgXi4xXjQxLi00YSNqZl5wMmRrbTNhLS1kLS9zcw%3D%3D&btag=c0000e00038000&cquery=100o_101r_100B_100H_100K&dy_q=1796472510&feature_id=37f92ebd2877ae8e7eba995d406c5150&l=2026120520082903EF11FD5078573F50E4",
-    "https://v3-dy-o.zjcdn.com/68b33854b1dc55a206f4b1c221ccc461/6b14307c/video/tos/cn/tos-cn-ve-15/oUAS0sdQqIFti5EPMrA4waIiFW1dBAMvgNgpc/?a=6383&ch=42&cr=3&dr=0&lr=all&cd=0%7C0%7C0%7C3&cv=1&br=1809&bt=1809&cs=0&ds=4&ft=CZdgCYlIDyjNj0VQ9wEILGXhd.z1iEN03-ApQX&mime_type=video_mp4&qs=0&rc=PDY5ZjszN2Q8Z2YzODdmO0BpajNka3I5cjNuZjMzNGkzM0AxL140MDJgXi4xXjQxLi00YSNqZl5wMmRrbTNhLS1kLS9zcw%3D%3D&btag=c0000e00038000&cc=1f&cquery=100o_101r_100B_100H_100K&dy_q=1796472510&feature_id=37f92ebd2877ae8e7eba995d406c5150&l=2026120520082903EF11FD5078573F50E4&req_cdn_type=",
-    "https://www.douyin.com/aweme/v1/play/?video_id=v0200fg10000dc6kp0nog65oshaai0mg&line=0&file_id=780c144570ac4d19aac450387ca62349&sign=a5236cc564c6d8e129498e319d23ad4c&is_play_url=1&source=PackSourceEnum_COLLECTION&biz_sign=NRPI1lC4AlkgB1YZ_o3Jx_AfESRKvePEcubA8NUkJHOwTcZpBopZkcseornT9VaaOzLa7CA0Ou-V1V2BgVYUedER6E7FDGbNHaUZIZuaRMUGyO7s5wbVW7et0I2xs1hA&aid=6383"
+    "https://v5-dy-ov-experiment.zjcdn.com/164e55e2578510e6d4a92c3f02f77de7/6b14330d/video/tos/cn/tos-cn-ve-15/oUAS0sdQqIFti5EPMrA4waIiFW1dBAMvgNgpc/?a=6383&ch=42&cr=3&dr=0&lr=all&cd=0%7C0%7C0%7C3&cv=1&br=1809&bt=1809&cs=0&ds=4&ft=CZdgCYlIDyjNbRVQ9wBG~LXhd.5c7Rf03-ApQX&mime_type=video_mp4&qs=0&rc=PDY5ZjszN2Q8Z2YzODdmO0BpajNka3I5cjNuZjMzNGkzM0AxL140MDJgXi4xXjQxLi00YSNqZl5wMmRrbTNhLS1kLS9zcw%3D%3D&btag=80000e00038000&cquery=101r_100B_100H_100K_100o&dy_q=1796473167&feature_id=37f92ebd2877ae8e7eba995d406c5150&l=202612052019279A51EBCAF31EBA56433E",
+    "https://v3-dy-o.zjcdn.com/3a72e864dad118d6cf9ccf6dfdb35a5a/6b14330d/video/tos/cn/tos-cn-ve-15/oUAS0sdQqIFti5EPMrA4waIiFW1dBAMvgNgpc/?a=6383&ch=42&cr=3&dr=0&lr=all&cd=0%7C0%7C0%7C3&cv=1&br=1809&bt=1809&cs=0&ds=4&ft=CZdgCYlIDyjNbRVQ9wBG~LXhd.5c7Rf03-ApQX&mime_type=video_mp4&qs=0&rc=PDY5ZjszN2Q8Z2YzODdmO0BpajNka3I5cjNuZjMzNGkzM0AxL140MDJgXi4xXjQxLi00YSNqZl5wMmRrbTNhLS1kLS9zcw%3D%3D&btag=80000e00038000&cc=1f&cquery=101r_100B_100H_100K_100o&dy_q=1796473167&feature_id=37f92ebd2877ae8e7eba995d406c5150&l=202612052019279A51EBCAF31EBA56433E&req_cdn_type=",
+    "https://www.douyin.com/aweme/v1/play/?video_id=v0200fg10000dc6kp0nog65oshaai0mg&line=0&file_id=780c144570ac4d19aac450387ca62349&sign=a5236cc564c6d8e129498e319d23ad4c&is_play_url=1&source=PackSourceEnum_COLLECTION&biz_sign=NRPI1lC4AlkgB1YZ_o3Jx_AfESRKvePEcubA8NUkJHOwTcZpBopZkcseornT9VaaOzLa7CA0Ou-V1V2BgVYUedEQ7EnCDGbNHaUZIZuaRMUGyO7s5wbVW7et0I2xs1hA&aid=6383"
    ],
-   "folder": "音乐"
+   "folder": "视频收藏"
+  },
+  {
+   "id": "7711695877768776970",
+   "title": "76分钟新4字歌名全女声洗澡Dj超长串烧 【合集】",
+   "author": "DJ 沐言",
+   "duration": 2999,
+   "cover": "https://p3-pc-sign.douyinpic.com/tos-cn-i-dy/f40b41ce87024b35a91f5be60dbe3033~tplv-dy-cropcenter:323:430.jpeg?lk3s=138a59ce&x-expires=2111832000&x-signature=LWx4jYcX8OsYGGBcAM67LvoV1n8%3D&from=327834062&s=PackSourceEnum_COLLECTION&se=true&sh=323_430&sc=cover&biz_tag=pcweb_cover&l=202612052019279A51EBCAF31EBA56433E",
+   "musicTitle": "@DJ 沐言创作的原声",
+   "musicAuthor": "DJ 沐言",
+   "musicId": "7711697468454718271",
+   "videoUrls": [
+    "https://v5-dy-ov-experiment.zjcdn.com/925b886cc30a947f1fd343ddfe2d72a5/6b143736/video/tos/cn/tos-cn-ve-15/osHwgBDaPEr2FsnyQDfB9FzBtwfHbVA3AEAE1I/?a=6383&ch=42&cr=3&dr=0&lr=all&cd=0%7C0%7C0%7C3&cv=1&br=1896&bt=1896&cs=0&ds=4&ft=CZdgCYlIDyjNbRVQ9wBG~LXhd.5c7Rf03-ApQX&mime_type=video_mp4&qs=0&rc=NjlpO2hkaWQ7MzRoZWU2ZUBpM3lpaHI5cmZvZjMzNGkzM0AtL2IzLjE0NjQxMzBjNTIxYSMvNDAuMmRzbS9hLS1kLTBzcw%3D%3D&btag=80000e00038000&cquery=101r_100B_100H_100K_100o&dy_q=1796473167&feature_id=37f92ebd2877ae8e7eba995d406c5150&l=202612052019279A51EBCAF31EBA56433E",
+    "https://v3-dy-o.zjcdn.com/d5b990094db93f62c5e747803ab77b62/6b143736/video/tos/cn/tos-cn-ve-15/osHwgBDaPEr2FsnyQDfB9FzBtwfHbVA3AEAE1I/?a=6383&ch=42&cr=3&dr=0&lr=all&cd=0%7C0%7C0%7C3&cv=1&br=1896&bt=1896&cs=0&ds=4&ft=CZdgCYlIDyjNbRVQ9wBG~LXhd.5c7Rf03-ApQX&mime_type=video_mp4&qs=0&rc=NjlpO2hkaWQ7MzRoZWU2ZUBpM3lpaHI5cmZvZjMzNGkzM0AtL2IzLjE0NjQxMzBjNTIxYSMvNDAuMmRzbS9hLS1kLTBzcw%3D%3D&btag=80000e00038000&cc=1f&cquery=101r_100B_100H_100K_100o&dy_q=1796473167&feature_id=37f92ebd2877ae8e7eba995d406c5150&l=202612052019279A51EBCAF31EBA56433E&req_cdn_type=",
+    "https://www.douyin.com/aweme/v1/play/?video_id=v0300fg10000dc2lpcvog65o1e3f7v20&line=0&file_id=4b538bfb3e6140789a7f4a1e68ef2603&sign=5e2e6cbd664eae4637d7f371aef451c7&is_play_url=1&source=PackSourceEnum_COLLECTION&biz_sign=NRPI1lC4AlkgB1YZ_o3JxvAfESRKvePEcubA9NIkd2uwTcZpBshUw8xA5OaE9VaaOzLa7CA0Ou-V1V2BgVYUedEQ7EnCDGbNHaUZIZuaRMUGyO7s5wbVW7et0I2xs1hA&aid=6383"
+   ],
+   "folder": "视频收藏"
   },
   {
    "id": "7685642039039528234",
    "title": "42分钟仙品华语伤感情歌｜学习✍️洗澡🛁爆哭😭必备 嘿嘿好久不见，我回来啦💙这些歌会让你想起谁呢？",
    "author": "在下猫猫雨（听歌版）",
    "duration": 2573,
-   "cover": "https://p3-pc-sign.douyinpic.com/tos-cn-i-dy/387d5bf54ab14427b96f7d47b12a822d~tplv-dy-cropcenter:323:430.jpeg?lk3s=138a59ce&x-expires=2111832000&x-signature=QAUks3m%2BjtzkUt8q9H1bSrVOz%2BM%3D&from=327834062&s=PackSourceEnum_COLLECTION&se=true&sh=323_430&sc=cover&biz_tag=pcweb_cover&l=2026120520082903EF11FD5078573F50E4",
+   "cover": "https://p3-pc-sign.douyinpic.com/tos-cn-i-dy/387d5bf54ab14427b96f7d47b12a822d~tplv-dy-cropcenter:323:430.jpeg?lk3s=138a59ce&x-expires=2111832000&x-signature=QAUks3m%2BjtzkUt8q9H1bSrVOz%2BM%3D&from=327834062&s=PackSourceEnum_COLLECTION&se=true&sh=323_430&sc=cover&biz_tag=pcweb_cover&l=202612052019279A51EBCAF31EBA56433E",
    "musicTitle": "@在下猫猫雨（听歌版）创作的原声",
    "musicAuthor": "在下猫猫雨（听歌版）",
    "musicId": "7685642873143954211",
    "videoUrls": [
-    "https://v5-dy-ov-experiment.zjcdn.com/c5f2baeabe8a1e246e922f366bba083b/6b1432fa/video/tos/cn/tos-cn-ve-15/oMZ01K3Exw9eSEBIcBFqA1WDgnDszAMJfLqAkp/?a=6383&ch=42&cr=3&dr=0&lr=all&cd=0%7C0%7C0%7C3&cv=1&br=572&bt=572&cs=0&ds=4&ft=CZdgCYlIDyjNj0VQ9wEILGXhd.z1iEN03-ApQX&mime_type=video_mp4&qs=0&rc=aGdpOTQ1ZTo2ZDo4OTo8OUBpanN0cG45cndlZDMzNGkzM0AyXzBeLWFeXjAxNGIzLy4vYSNnNTBmMmRjb2hhLS1kLTBzcw%3D%3D&btag=c0000e00038000&cquery=101r_100B_100H_100K_100o&dy_q=1796472510&feature_id=37f92ebd2877ae8e7eba995d406c5150&l=2026120520082903EF11FD5078573F50E4",
-    "https://v3-dy-o.zjcdn.com/dd180c795846902d6d4bb9a551a74910/6b1432fa/video/tos/cn/tos-cn-ve-15/oMZ01K3Exw9eSEBIcBFqA1WDgnDszAMJfLqAkp/?a=6383&ch=42&cr=3&dr=0&lr=all&cd=0%7C0%7C0%7C3&cv=1&br=572&bt=572&cs=0&ds=4&ft=CZdgCYlIDyjNj0VQ9wEILGXhd.z1iEN03-ApQX&mime_type=video_mp4&qs=0&rc=aGdpOTQ1ZTo2ZDo4OTo8OUBpanN0cG45cndlZDMzNGkzM0AyXzBeLWFeXjAxNGIzLy4vYSNnNTBmMmRjb2hhLS1kLTBzcw%3D%3D&btag=c0000e00038000&cc=1f&cquery=101r_100B_100H_100K_100o&dy_q=1796472510&feature_id=37f92ebd2877ae8e7eba995d406c5150&l=2026120520082903EF11FD5078573F50E4&req_cdn_type=",
-    "https://www.douyin.com/aweme/v1/play/?video_id=v0300fg10000dakbrtfog65kim3q8pjg&line=0&file_id=26192766e5774a33a7abd201a63fbd5e&sign=581746a27d07df26b412889318fbb5d3&is_play_url=1&source=PackSourceEnum_COLLECTION&biz_sign=NRPI1lC4AlkgB1YZ_o3JxvAfESRKvePEcubCrdwmYHuwTcZpApBcw9tP4r7T9VaaOzLa7CA0Ou-V1V2BgVYUedER6E7FDGbNHaUZIZuaRMUGyO7s5wbVW7et0I2xs1hA&aid=6383"
+    "https://v5-dy-ov-experiment.zjcdn.com/5a72dd7303b62e9165e0327732b9c414/6b14358b/video/tos/cn/tos-cn-ve-15/oMZ01K3Exw9eSEBIcBFqA1WDgnDszAMJfLqAkp/?a=6383&ch=42&cr=3&dr=0&lr=all&cd=0%7C0%7C0%7C3&cv=1&br=572&bt=572&cs=0&ds=4&ft=CZdgCYlIDyjNbRVQ9wBG~LXhd.5c7Rf03-ApQX&mime_type=video_mp4&qs=0&rc=aGdpOTQ1ZTo2ZDo4OTo8OUBpanN0cG45cndlZDMzNGkzM0AyXzBeLWFeXjAxNGIzLy4vYSNnNTBmMmRjb2hhLS1kLTBzcw%3D%3D&btag=80000e00038000&cquery=100o_101r_100B_100H_100K&dy_q=1796473167&feature_id=37f92ebd2877ae8e7eba995d406c5150&l=202612052019279A51EBCAF31EBA56433E",
+    "https://v3-dy-o.zjcdn.com/7bf73bc9239b41dd340cc0d73bde36e9/6b14358b/video/tos/cn/tos-cn-ve-15/oMZ01K3Exw9eSEBIcBFqA1WDgnDszAMJfLqAkp/?a=6383&ch=42&cr=3&dr=0&lr=all&cd=0%7C0%7C0%7C3&cv=1&br=572&bt=572&cs=0&ds=4&ft=CZdgCYlIDyjNbRVQ9wBG~LXhd.5c7Rf03-ApQX&mime_type=video_mp4&qs=0&rc=aGdpOTQ1ZTo2ZDo4OTo8OUBpanN0cG45cndlZDMzNGkzM0AyXzBeLWFeXjAxNGIzLy4vYSNnNTBmMmRjb2hhLS1kLTBzcw%3D%3D&btag=80000e00038000&cc=1f&cquery=101r_100B_100H_100K_100o&dy_q=1796473167&feature_id=37f92ebd2877ae8e7eba995d406c5150&l=202612052019279A51EBCAF31EBA56433E&req_cdn_type=",
+    "https://www.douyin.com/aweme/v1/play/?video_id=v0300fg10000dakbrtfog65kim3q8pjg&line=0&file_id=26192766e5774a33a7abd201a63fbd5e&sign=581746a27d07df26b412889318fbb5d3&is_play_url=1&source=PackSourceEnum_COLLECTION&biz_sign=NRPI1lC4AlkgB1YZ_o3JxvAfESRKvePEcubCrdwmYHuwTcZpApBcw9tP4r7T9VaaOzLa7CA0Ou-V1V2BgVYUedEQ7EnCDGbNHaUZIZuaRMUGyO7s5wbVW7et0I2xs1hA&aid=6383"
    ],
-   "folder": "音乐"
+   "folder": "视频收藏"
   },
   {
    "id": "7652291369330887945",
    "title": "emo合集|得不到的无所谓",
    "author": "一根糖糖🍬",
    "duration": 2217,
-   "cover": "https://p3-pc-sign.douyinpic.com/tos-cn-i-dy/0f5de0949b19404b8c8c87feb0d08770~tplv-dy-cropcenter:323:430.jpeg?lk3s=138a59ce&x-expires=2111832000&x-signature=LzrRAXczNn%2FhDDRZh8FNpPukZZo%3D&from=327834062&s=PackSourceEnum_COLLECTION&se=true&sh=323_430&sc=cover&biz_tag=pcweb_cover&l=2026120520082903EF11FD5078573F50E4",
+   "cover": "https://p3-pc-sign.douyinpic.com/tos-cn-i-dy/0f5de0949b19404b8c8c87feb0d08770~tplv-dy-cropcenter:323:430.jpeg?lk3s=138a59ce&x-expires=2111832000&x-signature=LzrRAXczNn%2FhDDRZh8FNpPukZZo%3D&from=327834062&s=PackSourceEnum_COLLECTION&se=true&sh=323_430&sc=cover&biz_tag=pcweb_cover&l=202612052019279A51EBCAF31EBA56433E",
    "musicTitle": "@一根糖糖🍬创作的原声",
    "musicAuthor": "一根糖糖🍬",
    "musicId": "7652292662472575759",
    "videoUrls": [
-    "https://v5-dy-ov-experiment.zjcdn.com/af5b0b2c5e70a622046e920524452f44/6b143197/video/tos/cn/tos-cn-ve-15/o8Me4GiWxaWTvmDXAnHiF9gIBfAPiAWILBO1TE/?a=6383&ch=42&cr=3&dr=0&lr=all&cd=0%7C0%7C0%7C3&cv=1&br=1515&bt=1515&cs=0&ds=4&ft=CZdgCYlIDyjNj0VQ9wEILGXhd.z1iEN03-ApQX&mime_type=video_mp4&qs=0&rc=ZmRpN2VmNTNkaGk7ZmhkZkBpMzs3PHI5cms5OzMzNGkzM0AyLmA1Li4zNS8xYzUzLzQzYSMzanJfMmRjNG1hLS1kLTBzcw%3D%3D&btag=c0000e00038000&cquery=101r_100B_100H_100K_100o&dy_q=1796472510&feature_id=37f92ebd2877ae8e7eba995d406c5150&l=2026120520082903EF11FD5078573F50E4",
-    "https://v3-dy-o.zjcdn.com/57c7e698e9a9526dc0dca487b3b6c93a/6b143197/video/tos/cn/tos-cn-ve-15/o8Me4GiWxaWTvmDXAnHiF9gIBfAPiAWILBO1TE/?a=6383&ch=42&cr=3&dr=0&lr=all&cd=0%7C0%7C0%7C3&cv=1&br=1515&bt=1515&cs=0&ds=4&ft=CZdgCYlIDyjNj0VQ9wEILGXhd.z1iEN03-ApQX&mime_type=video_mp4&qs=0&rc=ZmRpN2VmNTNkaGk7ZmhkZkBpMzs3PHI5cms5OzMzNGkzM0AyLmA1Li4zNS8xYzUzLzQzYSMzanJfMmRjNG1hLS1kLTBzcw%3D%3D&btag=c0000e00038000&cc=1f&cquery=101r_100B_100H_100K_100o&dy_q=1796472510&feature_id=37f92ebd2877ae8e7eba995d406c5150&l=2026120520082903EF11FD5078573F50E4&req_cdn_type=",
-    "https://www.douyin.com/aweme/v1/play/?video_id=v0300fg10000d8p67hfog65ob9u4m860&line=0&file_id=6c7a2e6c88ff4e2a80621c1b84cf1a5c&sign=6e93014bcd7108560962c1d8da4c3185&is_play_url=1&source=PackSourceEnum_COLLECTION&biz_sign=NRPI1lC4AlkgB1YZ_o3JxvAfESRKvePEcuabtohjfHuwTcZpBpsIhZ4aquKE9VaaOzLa7CA0Ou-V1V2BgVYUedER6E7FDGbNHaUZIZuaRMUGyO7s5wbVW7et0I2xs1hA&aid=6383"
+    "https://v5-dy-ov-experiment.zjcdn.com/cbe93754e73d6298f18ac0d7d01880c7/6b143428/video/tos/cn/tos-cn-ve-15/o8Me4GiWxaWTvmDXAnHiF9gIBfAPiAWILBO1TE/?a=6383&ch=42&cr=3&dr=0&lr=all&cd=0%7C0%7C0%7C3&cv=1&br=1515&bt=1515&cs=0&ds=4&ft=CZdgCYlIDyjNbRVQ9wBG~LXhd.5c7Rf03-ApQX&mime_type=video_mp4&qs=0&rc=ZmRpN2VmNTNkaGk7ZmhkZkBpMzs3PHI5cms5OzMzNGkzM0AyLmA1Li4zNS8xYzUzLzQzYSMzanJfMmRjNG1hLS1kLTBzcw%3D%3D&btag=80000e00038000&cquery=100K_100o_101r_100B_100H&dy_q=1796473167&feature_id=37f92ebd2877ae8e7eba995d406c5150&l=202612052019279A51EBCAF31EBA56433E",
+    "https://v3-dy-o.zjcdn.com/b8fa1648d5a4ff370bad343ff2e66e59/6b143428/video/tos/cn/tos-cn-ve-15/o8Me4GiWxaWTvmDXAnHiF9gIBfAPiAWILBO1TE/?a=6383&ch=42&cr=3&dr=0&lr=all&cd=0%7C0%7C0%7C3&cv=1&br=1515&bt=1515&cs=0&ds=4&ft=CZdgCYlIDyjNbRVQ9wBG~LXhd.5c7Rf03-ApQX&mime_type=video_mp4&qs=0&rc=ZmRpN2VmNTNkaGk7ZmhkZkBpMzs3PHI5cms5OzMzNGkzM0AyLmA1Li4zNS8xYzUzLzQzYSMzanJfMmRjNG1hLS1kLTBzcw%3D%3D&btag=80000e00038000&cc=1f&cquery=100K_100o_101r_100B_100H&dy_q=1796473167&feature_id=37f92ebd2877ae8e7eba995d406c5150&l=202612052019279A51EBCAF31EBA56433E&req_cdn_type=",
+    "https://www.douyin.com/aweme/v1/play/?video_id=v0300fg10000d8p67hfog65ob9u4m860&line=0&file_id=6c7a2e6c88ff4e2a80621c1b84cf1a5c&sign=6e93014bcd7108560962c1d8da4c3185&is_play_url=1&source=PackSourceEnum_COLLECTION&biz_sign=NRPI1lC4AlkgB1YZ_o3JxvAfESRKvePEcuabtohjfHuwTcZpBpsIhZ4aquKE9VaaOzLa7CA0Ou-V1V2BgVYUedEQ7EnCDGbNHaUZIZuaRMUGyO7s5wbVW7et0I2xs1hA&aid=6383"
    ],
-   "folder": "音乐"
+   "folder": "视频收藏"
   },
   {
    "id": "7704978414704299300",
    "title": "【回忆杀】“原来2018年已经是8年前了”",
    "author": "芊佰渡",
    "duration": 2092,
-   "cover": "https://p3-pc-sign.douyinpic.com/tos-cn-i-dy/66631d8f065a4d51a4b31ab1573b3d11~tplv-dy-cropcenter:323:430.jpeg?lk3s=138a59ce&x-expires=2111832000&x-signature=tX0Vdnz9GPGyM5oJEKotZZN4u08%3D&from=327834062&s=PackSourceEnum_COLLECTION&se=true&sh=323_430&sc=cover&biz_tag=pcweb_cover&l=2026120520082903EF11FD5078573F50E4",
+   "cover": "https://p3-pc-sign.douyinpic.com/tos-cn-i-dy/66631d8f065a4d51a4b31ab1573b3d11~tplv-dy-cropcenter:323:430.jpeg?lk3s=138a59ce&x-expires=2111832000&x-signature=tX0Vdnz9GPGyM5oJEKotZZN4u08%3D&from=327834062&s=PackSourceEnum_COLLECTION&se=true&sh=323_430&sc=cover&biz_tag=pcweb_cover&l=202612052019279A51EBCAF31EBA56433E",
    "musicTitle": "@芊佰渡创作的原声",
    "musicAuthor": "芊佰渡",
    "musicId": "7704979232811698986",
    "videoUrls": [
-    "https://v5-dy-ov-experiment.zjcdn.com/af0ab8c49f31144ebd7fcec7c1873fc2/6b143119/video/tos/cn/tos-cn-ve-15/oEAAWdzyU3qEfBXqyDBZnIegC7D9iJigYLXAZg/?a=6383&ch=42&cr=3&dr=0&lr=all&cd=0%7C0%7C0%7C3&cv=1&br=1669&bt=1669&cs=0&ds=4&ft=CZdgCYlIDyjNj0VQ9wEILGXhd.z1iEN03-ApQX&mime_type=video_mp4&qs=0&rc=aGk2NmdoNjtlZmk5aWZmNUBpam14cmw5cnlzZTMzNGkzM0AvMTUtYmA0NTExMjM2NS1gYSNgYy9vMmRjMWphLS1kLS9zcw%3D%3D&btag=c0000e00038000&cquery=101r_100B_100H_100K_100o&dy_q=1796472510&feature_id=37f92ebd2877ae8e7eba995d406c5150&l=2026120520082903EF11FD5078573F50E4",
-    "https://v3-dy-o.zjcdn.com/a56df187c95f9e3d049404d01b66f572/6b143119/video/tos/cn/tos-cn-ve-15/oEAAWdzyU3qEfBXqyDBZnIegC7D9iJigYLXAZg/?a=6383&ch=42&cr=3&dr=0&lr=all&cd=0%7C0%7C0%7C3&cv=1&br=1669&bt=1669&cs=0&ds=4&ft=CZdgCYlIDyjNj0VQ9wEILGXhd.z1iEN03-ApQX&mime_type=video_mp4&qs=0&rc=aGk2NmdoNjtlZmk5aWZmNUBpam14cmw5cnlzZTMzNGkzM0AvMTUtYmA0NTExMjM2NS1gYSNgYy9vMmRjMWphLS1kLS9zcw%3D%3D&btag=c0000e00038000&cc=1f&cquery=100K_100o_101r_100B_100H&dy_q=1796472510&feature_id=37f92ebd2877ae8e7eba995d406c5150&l=2026120520082903EF11FD5078573F50E4&req_cdn_type=",
-    "https://www.douyin.com/aweme/v1/play/?video_id=v0200fg10000dbmp4vfog65iro2ufjcg&line=0&file_id=c20c8c9f665f4c4b8873ceed03834f2e&sign=ee0c950b47de857c5206aca6a2cc692d&is_play_url=1&source=PackSourceEnum_COLLECTION&biz_sign=NRPI1lC4AlkgB1YZ_o3Jx_AfESRKvePEcubBq85gYnuwTcZpAItewt8R-LfT9VaaOzLa7CA0Ou-V1V2BgVYUedER6E7FDGbNHaUZIZuaRMUGyO7s5wbVW7et0I2xs1hA&aid=6383"
+    "https://v5-dy-ov-experiment.zjcdn.com/1cfee79d1f4c075391ad74a1527bdde0/6b1433aa/video/tos/cn/tos-cn-ve-15/oEAAWdzyU3qEfBXqyDBZnIegC7D9iJigYLXAZg/?a=6383&ch=42&cr=3&dr=0&lr=all&cd=0%7C0%7C0%7C3&cv=1&br=1669&bt=1669&cs=0&ds=4&ft=CZdgCYlIDyjNbRVQ9wBG~LXhd.5c7Rf03-ApQX&mime_type=video_mp4&qs=0&rc=aGk2NmdoNjtlZmk5aWZmNUBpam14cmw5cnlzZTMzNGkzM0AvMTUtYmA0NTExMjM2NS1gYSNgYy9vMmRjMWphLS1kLS9zcw%3D%3D&btag=80000e00038000&cquery=100B_100H_100K_100o_101r&dy_q=1796473167&feature_id=37f92ebd2877ae8e7eba995d406c5150&l=202612052019279A51EBCAF31EBA56433E",
+    "https://v3-dy-o.zjcdn.com/0ebf301235e6260aa5211f7f1b65e129/6b1433aa/video/tos/cn/tos-cn-ve-15/oEAAWdzyU3qEfBXqyDBZnIegC7D9iJigYLXAZg/?a=6383&ch=42&cr=3&dr=0&lr=all&cd=0%7C0%7C0%7C3&cv=1&br=1669&bt=1669&cs=0&ds=4&ft=CZdgCYlIDyjNbRVQ9wBG~LXhd.5c7Rf03-ApQX&mime_type=video_mp4&qs=0&rc=aGk2NmdoNjtlZmk5aWZmNUBpam14cmw5cnlzZTMzNGkzM0AvMTUtYmA0NTExMjM2NS1gYSNgYy9vMmRjMWphLS1kLS9zcw%3D%3D&btag=80000e00038000&cc=1f&cquery=100H_100K_100o_101r_100B&dy_q=1796473167&feature_id=37f92ebd2877ae8e7eba995d406c5150&l=202612052019279A51EBCAF31EBA56433E&req_cdn_type=",
+    "https://www.douyin.com/aweme/v1/play/?video_id=v0200fg10000dbmp4vfog65iro2ufjcg&line=0&file_id=c20c8c9f665f4c4b8873ceed03834f2e&sign=ee0c950b47de857c5206aca6a2cc692d&is_play_url=1&source=PackSourceEnum_COLLECTION&biz_sign=NRPI1lC4AlkgB1YZ_o3Jx_AfESRKvePEcubBq85gYnuwTcZpAItewt8R-LfT9VaaOzLa7CA0Ou-V1V2BgVYUedEQ7EnCDGbNHaUZIZuaRMUGyO7s5wbVW7et0I2xs1hA&aid=6383"
    ],
-   "folder": "音乐"
+   "folder": "视频收藏"
   },
   {
    "id": "7711948653899943204",
    "title": "【粤语emo篇】“释怀 才是最终认识自己和理解别人的方式”",
    "author": "芊佰渡",
    "duration": 2061,
-   "cover": "https://p3-pc-sign.douyinpic.com/tos-cn-i-dy/9f9bb89b2dca42dc91ee77b6e3884ad1~tplv-dy-cropcenter:323:430.jpeg?lk3s=138a59ce&x-expires=2111832000&x-signature=4IVJ5g%2ByXn6R6AdCun1HtH%2FM%2BPs%3D&from=327834062&s=PackSourceEnum_COLLECTION&se=true&sh=323_430&sc=cover&biz_tag=pcweb_cover&l=2026120520082903EF11FD5078573F50E4",
+   "cover": "https://p3-pc-sign.douyinpic.com/tos-cn-i-dy/9f9bb89b2dca42dc91ee77b6e3884ad1~tplv-dy-cropcenter:323:430.jpeg?lk3s=138a59ce&x-expires=2111832000&x-signature=4IVJ5g%2ByXn6R6AdCun1HtH%2FM%2BPs%3D&from=327834062&s=PackSourceEnum_COLLECTION&se=true&sh=323_430&sc=cover&biz_tag=pcweb_cover&l=202612052019279A51EBCAF31EBA56433E",
    "musicTitle": "@芊佰渡创作的原声",
    "musicAuthor": "芊佰渡",
    "musicId": "7711948888017947427",
    "videoUrls": [
-    "https://v5-dy-ov-experiment.zjcdn.com/77556f1858d0f67ea299d36ae81510d9/6b1430fb/video/tos/cn/tos-cn-ve-15/oUZQUw0IHIIF18Wi5P8BNNAviaW6AwwPEBIlp/?a=6383&ch=42&cr=3&dr=0&lr=all&cd=0%7C0%7C0%7C3&cv=1&br=1549&bt=1549&cs=0&ds=4&ft=CZdgCYlIDyjNj0VQ9wEILGXhd.z1iEN03-ApQX&mime_type=video_mp4&qs=0&rc=NDc6PDpkaTVlaTk8O2ZlZEBpanQ3c2o5cnA4ZjMzNGkzM0AzYGBjXjBeNWExMy5gNWBgYSNuMGEzMmRrNTBhLS1kLTBzcw%3D%3D&btag=c0000e00038000&cquery=100K_100o_101r_100B_100H&dy_q=1796472510&feature_id=37f92ebd2877ae8e7eba995d406c5150&l=2026120520082903EF11FD5078573F50E4",
-    "https://v3-dy-o.zjcdn.com/0c3a89bcf3ebd55dbc3febafacdad428/6b1430fb/video/tos/cn/tos-cn-ve-15/oUZQUw0IHIIF18Wi5P8BNNAviaW6AwwPEBIlp/?a=6383&ch=42&cr=3&dr=0&lr=all&cd=0%7C0%7C0%7C3&cv=1&br=1549&bt=1549&cs=0&ds=4&ft=CZdgCYlIDyjNj0VQ9wEILGXhd.z1iEN03-ApQX&mime_type=video_mp4&qs=0&rc=NDc6PDpkaTVlaTk8O2ZlZEBpanQ3c2o5cnA4ZjMzNGkzM0AzYGBjXjBeNWExMy5gNWBgYSNuMGEzMmRrNTBhLS1kLTBzcw%3D%3D&btag=c0000e00038000&cc=1f&cquery=100o_101r_100B_100H_100K&dy_q=1796472510&feature_id=37f92ebd2877ae8e7eba995d406c5150&l=2026120520082903EF11FD5078573F50E4&req_cdn_type=",
-    "https://www.douyin.com/aweme/v1/play/?video_id=v0300fg10000dc358mnog65g6pd43qqg&line=0&file_id=cacb8cc819664fdb82af3aa7f9c7c461&sign=8786f70395b6b4afaaf4f89998e6fc6e&is_play_url=1&source=PackSourceEnum_COLLECTION&biz_sign=NRPI1lC4AlkgB1YZ_o3JxvAfESRKvePEcubA9YtseXOwTcZpDs9BlJ5E46XT9VaaOzLa7CA0Ou-V1V2BgVYUedER6E7FDGbNHaUZIZuaRMUGyO7s5wbVW7et0I2xs1hA&aid=6383"
+    "https://v5-dy-ov-experiment.zjcdn.com/8653f0891a4bada4132eb1d7dd5745ca/6b14338c/video/tos/cn/tos-cn-ve-15/oUZQUw0IHIIF18Wi5P8BNNAviaW6AwwPEBIlp/?a=6383&ch=42&cr=3&dr=0&lr=all&cd=0%7C0%7C0%7C3&cv=1&br=1549&bt=1549&cs=0&ds=4&ft=CZdgCYlIDyjNbRVQ9wBG~LXhd.5c7Rf03-ApQX&mime_type=video_mp4&qs=0&rc=NDc6PDpkaTVlaTk8O2ZlZEBpanQ3c2o5cnA4ZjMzNGkzM0AzYGBjXjBeNWExMy5gNWBgYSNuMGEzMmRrNTBhLS1kLTBzcw%3D%3D&btag=80000e00038000&cquery=100o_101r_100B_100H_100K&dy_q=1796473167&feature_id=37f92ebd2877ae8e7eba995d406c5150&l=202612052019279A51EBCAF31EBA56433E",
+    "https://v3-dy-o.zjcdn.com/9286e70914d07e9a8088de31f6b5c277/6b14338c/video/tos/cn/tos-cn-ve-15/oUZQUw0IHIIF18Wi5P8BNNAviaW6AwwPEBIlp/?a=6383&ch=42&cr=3&dr=0&lr=all&cd=0%7C0%7C0%7C3&cv=1&br=1549&bt=1549&cs=0&ds=4&ft=CZdgCYlIDyjNbRVQ9wBG~LXhd.5c7Rf03-ApQX&mime_type=video_mp4&qs=0&rc=NDc6PDpkaTVlaTk8O2ZlZEBpanQ3c2o5cnA4ZjMzNGkzM0AzYGBjXjBeNWExMy5gNWBgYSNuMGEzMmRrNTBhLS1kLTBzcw%3D%3D&btag=80000e00038000&cc=1f&cquery=100K_100o_101r_100B_100H&dy_q=1796473167&feature_id=37f92ebd2877ae8e7eba995d406c5150&l=202612052019279A51EBCAF31EBA56433E&req_cdn_type=",
+    "https://www.douyin.com/aweme/v1/play/?video_id=v0300fg10000dc358mnog65g6pd43qqg&line=0&file_id=cacb8cc819664fdb82af3aa7f9c7c461&sign=8786f70395b6b4afaaf4f89998e6fc6e&is_play_url=1&source=PackSourceEnum_COLLECTION&biz_sign=NRPI1lC4AlkgB1YZ_o3JxvAfESRKvePEcubA9YtseXOwTcZpDs9BlJ5E46XT9VaaOzLa7CA0Ou-V1V2BgVYUedEQ7EnCDGbNHaUZIZuaRMUGyO7s5wbVW7et0I2xs1hA&aid=6383"
    ],
-   "folder": "音乐"
+   "folder": "视频收藏"
   }
  ]
 }
