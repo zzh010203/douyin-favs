@@ -26,7 +26,7 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,7 +53,7 @@ jobs:
       - name: 转码收藏音频
         env:
           MAX_SEC: 2700
-          MAX_MB: 150
+          MAX_MB: 700
         run: |
           if ! command -v ffmpeg >/dev/null 2>&1; then
             sudo apt-get update -qq
@@ -130,3 +130,30 @@ jobs:
         run: |
           curl -s -m 20 "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${BRANCH}/favorites.json" || true
           echo "已请求刷新 CDN 缓存（失败无妨，raw 地址始终最新）"
+
+      # GitHub 的 schedule 实测每天只跑 2~3 次（*/5 会被节流），靠它根本谈不上"及时"。
+      # 这里跑完歇 8 分钟再触发自己，形成约 10 分钟一次的接力。
+      # 没配 DISPATCH_TOKEN 就自动跳过，行为和以前一样，不会出错。
+      # 万一链条断了（比如登录态过期导致整轮失败），上面的 schedule 会把它重新拉起来。
+      - name: 接力触发下一次（可选）
+        if: always()
+        env:
+          DISPATCH_TOKEN: ${{ secrets.DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$DISPATCH_TOKEN" ]; then
+            echo "没有配置 DISPATCH_TOKEN，跳过接力（仍然靠定时器，约每天 2~3 次）"
+            exit 0
+          fi
+          echo "本次结束，8 分钟后触发下一轮…"
+          sleep 480
+          code=$(curl -s -o /tmp/dispatch.log -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $DISPATCH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "Content-Type: application/json" \
+            -d '{"ref":"main"}' \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/favs.yml/dispatches")
+          echo "接力触发 HTTP $code"
+          if [ "$code" != "204" ]; then
+            echo "::warning::接力触发失败（HTTP $code）"
+            cat /tmp/dispatch.log || true
+          fi

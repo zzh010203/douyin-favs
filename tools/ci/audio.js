@@ -9,12 +9,12 @@
  * 规则：
  *   - 已有 MP3 的跳过（Actions 每次 checkout 都带着历史文件，所以只在有新增时才干活）
  *   - 超过 MAX_SEC（默认 45 分钟）的跳过，避免一个几小时的直播回放把仓库撑爆
- *   - 超过 MAX_MB（默认 150MB）的源文件跳过
+ *   - 超过 MAX_MB（默认 700MB）的源文件跳过
  *
  * 环境变量：
  *   FFMPEG     ffmpeg 路径，默认用 PATH 里的 ffmpeg
  *   MAX_SEC    默认 2700
- *   MAX_MB     默认 150
+ *   MAX_MB     默认 700
  *   FORCE=1    重转已有文件
  */
 const fs = require('fs');
@@ -28,7 +28,7 @@ const FAVS = path.join(BASE, 'favorites.json');
 const INDEX = path.join(BASE, 'audio-index.json');
 
 const MAX_SEC = Number(process.env.MAX_SEC || 2700);
-const MAX_MB = Number(process.env.MAX_MB || 150);
+const MAX_MB = Number(process.env.MAX_MB || 700);
 const FORCE = process.env.FORCE === '1';
 const UA =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -46,8 +46,23 @@ function ffmpegPath() {
     }
 }
 
-function download(url) {
+// 直接边下边写磁盘。长视频源文件动辄 400MB+，原来全塞内存再 Buffer.concat，
+// 既容易把内存顶爆，又被 MAX_MB（默认 150MB）直接判死。
+function downloadTo(url, dest, depth) {
     return new Promise((resolve, reject) => {
+        let done = false;
+        const fail = (e) => {
+            if (!done) {
+                done = true;
+                reject(e);
+            }
+        };
+        const ok = (v) => {
+            if (!done) {
+                done = true;
+                resolve(v);
+            }
+        };
         const req = https.get(
             url,
             {
@@ -60,27 +75,42 @@ function download(url) {
             (res) => {
                 if ([301, 302, 303, 307].indexOf(res.statusCode) >= 0) {
                     res.resume();
-                    resolve(download(res.headers.location));
+                    if ((depth || 0) > 3) {
+                        fail(new Error('重定向次数过多'));
+                        return;
+                    }
+                    downloadTo(res.headers.location, dest, (depth || 0) + 1).then(ok, fail);
                     return;
                 }
                 if (res.statusCode !== 200 && res.statusCode !== 206) {
                     res.resume();
-                    reject(new Error('HTTP ' + res.statusCode));
+                    fail(new Error('HTTP ' + res.statusCode));
                     return;
                 }
                 const total = Number(res.headers['content-length'] || 0);
                 if (total && total > MAX_MB * 1024 * 1024) {
                     res.destroy();
-                    reject(new Error('文件过大 ' + Math.round(total / 1048576) + 'MB'));
+                    fail(new Error('文件过大 ' + Math.round(total / 1048576) + 'MB（上限 ' + MAX_MB + 'MB）'));
                     return;
                 }
-                const chunks = [];
-                res.on('data', (c) => chunks.push(c));
-                res.on('end', () => resolve(Buffer.concat(chunks)));
+                const ws = fs.createWriteStream(dest);
+                let got = 0;
+                res.on('data', (c) => {
+                    got += c.length;
+                    if (got > MAX_MB * 1024 * 1024) {
+                        res.destroy();
+                        ws.destroy();
+                        fail(new Error('超过 ' + MAX_MB + 'MB 上限'));
+                    }
+                });
+                res.on('error', fail);
+                ws.on('error', fail);
+                ws.on('finish', () => ok(got));
+                res.pipe(ws);
             }
         );
-        req.setTimeout(180000, () => req.destroy(new Error('下载超时')));
-        req.on('error', reject);
+        req.setTimeout(300000, () => req.destroy(new Error('下载超时')));
+        req.on('error', fail);
     });
 }
 
@@ -117,6 +147,7 @@ async function main() {
     let made = 0;
     let skip = 0;
     let fail = 0;
+    const problems = [];
 
     for (const it of items) {
         const id = String(it.id || '');
@@ -143,6 +174,7 @@ async function main() {
         const urls = it.videoUrls || [];
         if (!urls.length) {
             log('跳过（没有直链，需要重新抓取）：' + String(it.title || '').slice(0, 24));
+            problems.push('无直链：' + String(it.title || '').slice(0, 24));
             fail++;
             continue;
         }
@@ -150,18 +182,20 @@ async function main() {
         log('转码 [' + (dur >= 60 ? Math.round(dur / 60) + '分' : dur + '秒') + '] ' + String(it.title || '').slice(0, 30));
         const mp4 = path.join(AUDIO_DIR, id + '.mp4');
         let got = false;
+        let lastErr = '';
         for (let i = 0; i < urls.length; i++) {
             try {
-                const buf = await download(urls[i]);
-                fs.writeFileSync(mp4, buf);
-                log('  下载 ' + (buf.length / 1048576).toFixed(1) + 'MB（镜像 ' + (i + 1) + '）');
+                const bytesGot = await downloadTo(urls[i], mp4, 0);
+                log('  下载 ' + (bytesGot / 1048576).toFixed(1) + 'MB（镜像 ' + (i + 1) + '）');
                 got = true;
                 break;
             } catch (e) {
+                lastErr = e.message;
                 log('  镜像 ' + (i + 1) + ' 失败：' + e.message);
             }
         }
         if (!got) {
+            problems.push('下载失败：' + String(it.title || '').slice(0, 20) + ' — ' + lastErr);
             fail++;
             continue;
         }
@@ -177,6 +211,7 @@ async function main() {
         } catch (e) {}
         if (r.status !== 0 || !fs.existsSync(mp3)) {
             log('  转码失败：' + String(r.stderr || '').slice(0, 160));
+            problems.push('转码失败：' + String(it.title || '').slice(0, 20));
             fail++;
             continue;
         }
@@ -189,6 +224,10 @@ async function main() {
     idx.generatedAt = new Date().toISOString();
     fs.writeFileSync(INDEX, JSON.stringify(idx, null, 1));
     log('转码结束：新增 ' + made + '，跳过 ' + skip + '，失败 ' + fail + '；索引共 ' + Object.keys(idx.files).length + ' 条');
+    // GitHub 会把 ::warning:: 收成运行摘要里的注解，失败原因一眼能看到，不用去翻日志
+    problems.forEach(function (p) {
+        console.log('::warning::' + p);
+    });
 }
 
 main().catch(function (e) {
