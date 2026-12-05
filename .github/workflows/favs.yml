@@ -128,8 +128,11 @@ jobs:
         env:
           BRANCH: ${{ github.ref_name }}
         run: |
-          curl -s -m 20 "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${BRANCH}/favorites.json" || true
-          echo "已请求刷新 CDN 缓存（失败无妨，raw 地址始终最新）"
+          # 两个都要刷：只刷 favorites 的话，新转好的音频要等 CDN 缓存过期才看得到
+          for f in favorites.json audio-index.json; do
+            curl -s -m 20 "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${BRANCH}/${f}" > /dev/null || true
+          done
+          echo "已请求刷新 CDN 缓存（favorites.json + audio-index.json）"
 
       # GitHub 的 schedule 实测每天只跑 2~3 次（*/5 会被节流），靠它根本谈不上"及时"。
       # 这里跑完歇 8 分钟再触发自己，形成约 10 分钟一次的接力。

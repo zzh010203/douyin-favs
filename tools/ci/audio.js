@@ -114,6 +114,37 @@ function downloadTo(url, dest, depth) {
     });
 }
 
+// 给已经是大文件的音频压一个 48k 单声道精简版（<20MB，能走 jsDelivr）
+function makeLite(ff, id, mp3) {
+    const litePath = path.join(AUDIO_DIR, id + '.lite.mp3');
+    const size = fs.existsSync(mp3) ? fs.statSync(mp3).size : 0;
+    if (size <= 18 * 1024 * 1024) {
+        return { lite: '', liteBytes: 0 };
+    }
+    if (FORCE || !fs.existsSync(litePath)) {
+        const r = spawnSync(
+            ff,
+            ['-hide_banner', '-loglevel', 'error', '-y', '-i', mp3, '-ac', '1', '-b:a', '48k', litePath],
+            { encoding: 'utf8' }
+        );
+        if (r.status !== 0) {
+            log('  精简版失败：' + String(r.stderr || '').slice(0, 100));
+        }
+    }
+    if (!fs.existsSync(litePath)) {
+        return { lite: '', liteBytes: 0 };
+    }
+    const liteBytes = fs.statSync(litePath).size;
+    if (liteBytes > 20 * 1024 * 1024) {
+        log('  精简版仍有 ' + Math.round(liteBytes / 1048576) + 'MB，超过 jsDelivr 上限，丢弃');
+        try {
+            fs.unlinkSync(litePath);
+        } catch (e) {}
+        return { lite: '', liteBytes: 0 };
+    }
+    return { lite: id + '.lite.mp3', liteBytes: liteBytes };
+}
+
 async function main() {
     if (!fs.existsSync(FAVS)) {
         log('没有 favorites.json，跳过转码');
@@ -155,13 +186,21 @@ async function main() {
         const mp3 = path.join(AUDIO_DIR, id + '.mp3');
         if (!FORCE && fs.existsSync(mp3) && fs.statSync(mp3).size > 1024) {
             skip++;
-            if (!idx.files[id]) {
-                idx.files[id] = {
-                    file: id + '.mp3',
-                    bytes: fs.statSync(mp3).size,
-                    duration: it.duration || 0,
-                    title: it.title || '',
-                };
+            const cur = idx.files[id] || {};
+            // 老条目可能还没有精简版（这次新加的机制），补一个
+            const lt = cur.lite && fs.existsSync(path.join(AUDIO_DIR, cur.lite))
+                ? { lite: cur.lite, liteBytes: cur.liteBytes || 0 }
+                : makeLite(ff, id, mp3);
+            idx.files[id] = {
+                file: id + '.mp3',
+                bytes: fs.statSync(mp3).size,
+                duration: it.duration || cur.duration || 0,
+                title: it.title || cur.title || '',
+                lite: lt.lite,
+                liteBytes: lt.liteBytes,
+            };
+            if (lt.lite) {
+                log('  补精简版 ' + id.slice(-8) + '（' + (lt.liteBytes / 1048576).toFixed(1) + 'MB）');
             }
             continue;
         }
@@ -228,9 +267,20 @@ async function main() {
             fail++;
             continue;
         }
-        idx.files[id] = { file: id + '.mp3', bytes: size, duration: dur, title: it.title || '' };
+        const lt = makeLite(ff, id, mp3);
+        const lite = lt.lite;
+        const liteBytes = lt.liteBytes;
+
+        idx.files[id] = {
+            file: id + '.mp3',
+            bytes: size,
+            duration: dur,
+            title: it.title || '',
+            lite: lite,
+            liteBytes: liteBytes,
+        };
         made++;
-        log('  完成 ' + (size / 1048576).toFixed(1) + 'MB / ' + bitrate);
+        log('  完成 ' + (size / 1048576).toFixed(1) + 'MB / ' + bitrate + (lite ? '（精简版 ' + (liteBytes / 1048576).toFixed(1) + 'MB）' : ''));
     }
 
     idx.generatedAt = new Date().toISOString();
