@@ -8,12 +8,12 @@
  *
  * 规则：
  *   - 已有 MP3 的跳过（Actions 每次 checkout 都带着历史文件，所以只在有新增时才干活）
- *   - 超过 MAX_SEC（默认 45 分钟）的跳过，避免一个几小时的直播回放把仓库撑爆
+ *   - 超过 MAX_SEC（默认 60 分钟）的跳过，避免一个几小时的直播回放把仓库撑爆
  *   - 超过 MAX_MB（默认 700MB）的源文件跳过
  *
  * 环境变量：
  *   FFMPEG     ffmpeg 路径，默认用 PATH 里的 ffmpeg
- *   MAX_SEC    默认 2700
+ *   MAX_SEC    默认 3600
  *   MAX_MB     默认 700
  *   FORCE=1    重转已有文件
  */
@@ -27,7 +27,7 @@ const AUDIO_DIR = path.join(BASE, 'audio');
 const FAVS = path.join(BASE, 'favorites.json');
 const INDEX = path.join(BASE, 'audio-index.json');
 
-const MAX_SEC = Number(process.env.MAX_SEC || 2700);
+const MAX_SEC = Number(process.env.MAX_SEC || 3600);
 const MAX_MB = Number(process.env.MAX_MB || 700);
 const FORCE = process.env.FORCE === '1';
 const UA =
@@ -200,6 +200,8 @@ async function main() {
             continue;
         }
 
+        // 时长上限已经是 60 分钟，96k 最多也就 43MB，离 GitHub 的 100MB 还远；
+        // 真正的兜底放在转码后看实际体积（超过 95MB 丢弃）
         const bitrate = dur >= 600 ? '96k' : '160k';
         const r = spawnSync(
             ff,
@@ -216,6 +218,16 @@ async function main() {
             continue;
         }
         const size = fs.statSync(mp3).size;
+        if (size > 95 * 1024 * 1024) {
+            // GitHub 单文件硬上限 100MB，超了提交会整批失败，宁可跳过
+            try {
+                fs.unlinkSync(mp3);
+            } catch (e) {}
+            log('  跳过：转出来 ' + Math.round(size / 1048576) + 'MB，超过 GitHub 单文件上限');
+            problems.push('过长：' + String(it.title || '').slice(0, 20) + '（' + Math.round(size / 1048576) + 'MB）');
+            fail++;
+            continue;
+        }
         idx.files[id] = { file: id + '.mp3', bytes: size, duration: dur, title: it.title || '' };
         made++;
         log('  完成 ' + (size / 1048576).toFixed(1) + 'MB / ' + bitrate);
