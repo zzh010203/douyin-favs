@@ -273,6 +273,47 @@ async function main() {
             continue;
         }
 
+        // 先试「零损抽取」：把视频里的音轨原样搬进 m4a，不重新编码，
+        // 音质与视频完全一致。只有结果小于 18MB（能走 jsDelivr）时才用它，
+        // 否则大文件在手机上根本播不动（jsDelivr 拒收 >20MB，反代又不通）。
+        const m4a = path.join(AUDIO_DIR, id + '.m4a');
+        let lossless = false;
+        const rc = spawnSync(
+            ff,
+            ['-hide_banner', '-loglevel', 'error', '-y', '-i', mp4, '-vn',
+             '-c:a', 'copy', '-movflags', '+faststart', m4a],
+            { encoding: 'utf8' }
+        );
+        if (rc.status === 0 && fs.existsSync(m4a) && fs.statSync(m4a).size > 1024) {
+            // 校验能不能正常解码（源音轨不是 AAC 时会封装坏掉）
+            const chk = spawnSync(ff, ['-v', 'error', '-i', m4a, '-f', 'null', '-'], { encoding: 'utf8' });
+            const m4aSize = fs.statSync(m4a).size;
+            if (chk.status === 0 && m4aSize <= 18 * 1024 * 1024) {
+                lossless = true;
+                try {
+                    fs.unlinkSync(mp4);
+                } catch (e) {}
+                idx.files[id] = {
+                    file: id + '.m4a',
+                    bytes: m4aSize,
+                    duration: dur,
+                    title: it.title || '',
+                    lite: '',
+                    liteBytes: 0,
+                };
+                made++;
+                log('  零损 ' + (m4aSize / 1048576).toFixed(1) + 'MB（直接抽取音轨，未重新编码）');
+            } else {
+                log('  音轨 ' + Math.round(m4aSize / 1048576) + 'MB，超过 18MB 或无法解码，改为压缩');
+            }
+        }
+        if (lossless) {
+            continue;
+        }
+        try {
+            if (fs.existsSync(m4a)) fs.unlinkSync(m4a);
+        } catch (e) {}
+
         // 时长上限已经是 60 分钟，96k 最多也就 43MB，离 GitHub 的 100MB 还远；
         // 真正的兜底放在转码后看实际体积（超过 95MB 丢弃）
         const bitrate = dur >= 600 ? '96k' : '160k';
