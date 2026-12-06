@@ -114,35 +114,68 @@ function downloadTo(url, dest, depth) {
     });
 }
 
-// 给已经是大文件的音频压一个 48k 单声道精简版（<20MB，能走 jsDelivr）
-function makeLite(ff, id, mp3) {
-    const litePath = path.join(AUDIO_DIR, id + '.lite.mp3');
+// 给大文件压一个「能塞进 jsDelivr（<20MB）但听感尽量接近原版」的精简版。
+// 用 AAC(m4a) 而不是 MP3：同样 20MB 的预算，AAC 64~72k 立体声 ≈ MP3 96~112k，
+// 48k 单声道 MP3 会明显发闷，AAC 不会。
+function makeLite(ff, id, mp3, dur) {
+    const out = path.join(AUDIO_DIR, id + '.lite.m4a');
+    const old = path.join(AUDIO_DIR, id + '.lite.mp3');
     const size = fs.existsSync(mp3) ? fs.statSync(mp3).size : 0;
+
+    // 已经够小就不用精简
     if (size <= 18 * 1024 * 1024) {
+        try {
+            if (fs.existsSync(out)) fs.unlinkSync(out);
+        } catch (e) {}
         return { lite: '', liteBytes: 0 };
     }
-    if (FORCE || !fs.existsSync(litePath)) {
+
+    const secs = Number(dur) > 0 ? Number(dur) : 0;
+    // 目标 18.5MiB（jsDelivr 的 20MB 是 MiB 还是十进制 MB 不确定，留足余量）
+    let kbps = secs > 0 ? Math.floor((18.5 * 1048576 * 8) / secs / 1000) : 64;
+    kbps = Math.max(32, Math.min(96, kbps));
+    kbps = kbps - (kbps % 4);
+
+    if (FORCE || !fs.existsSync(out)) {
         const r = spawnSync(
             ff,
-            ['-hide_banner', '-loglevel', 'error', '-y', '-i', mp3, '-ac', '1', '-b:a', '48k', litePath],
+            ['-hide_banner', '-loglevel', 'error', '-y', '-i', mp3, '-vn',
+             '-c:a', 'aac', '-b:a', kbps + 'k', '-ac', '2',
+             '-movflags', '+faststart', out],
             { encoding: 'utf8' }
         );
         if (r.status !== 0) {
             log('  精简版失败：' + String(r.stderr || '').slice(0, 100));
         }
     }
-    if (!fs.existsSync(litePath)) {
+    if (!fs.existsSync(out)) {
         return { lite: '', liteBytes: 0 };
     }
-    const liteBytes = fs.statSync(litePath).size;
-    if (liteBytes > 20 * 1024 * 1024) {
+    let liteBytes = fs.statSync(out).size;
+    // 万一还是超了（AAC 封装有开销），降 20% 再压一次
+    if (liteBytes > 19 * 1024 * 1024) {
+        const k2 = Math.max(24, Math.floor(kbps * 0.8));
+        spawnSync(
+            ff,
+            ['-hide_banner', '-loglevel', 'error', '-y', '-i', mp3, '-vn',
+             '-c:a', 'aac', '-b:a', k2 + 'k', '-ac', '2',
+             '-movflags', '+faststart', out],
+            { encoding: 'utf8' }
+        );
+        liteBytes = fs.existsSync(out) ? fs.statSync(out).size : 0;
+    }
+    if (!liteBytes || liteBytes > 19 * 1024 * 1024) {
         log('  精简版仍有 ' + Math.round(liteBytes / 1048576) + 'MB，超过 jsDelivr 上限，丢弃');
         try {
-            fs.unlinkSync(litePath);
+            if (fs.existsSync(out)) fs.unlinkSync(out);
         } catch (e) {}
         return { lite: '', liteBytes: 0 };
     }
-    return { lite: id + '.lite.mp3', liteBytes: liteBytes };
+    // 清掉上一代的 mp3 精简版，别白占仓库
+    try {
+        if (fs.existsSync(old)) fs.unlinkSync(old);
+    } catch (e) {}
+    return { lite: id + '.lite.m4a', liteBytes: liteBytes };
 }
 
 async function main() {
@@ -188,9 +221,10 @@ async function main() {
             skip++;
             const cur = idx.files[id] || {};
             // 老条目可能还没有精简版（这次新加的机制），补一个
-            const lt = cur.lite && fs.existsSync(path.join(AUDIO_DIR, cur.lite))
+            const curLiteOk = cur.lite && /\.m4a$/i.test(cur.lite) && fs.existsSync(path.join(AUDIO_DIR, cur.lite));
+            const lt = curLiteOk
                 ? { lite: cur.lite, liteBytes: cur.liteBytes || 0 }
-                : makeLite(ff, id, mp3);
+                : makeLite(ff, id, mp3, it.duration || cur.duration || 0);
             idx.files[id] = {
                 file: id + '.mp3',
                 bytes: fs.statSync(mp3).size,
@@ -267,7 +301,7 @@ async function main() {
             fail++;
             continue;
         }
-        const lt = makeLite(ff, id, mp3);
+        const lt = makeLite(ff, id, mp3, dur);
         const lite = lt.lite;
         const liteBytes = lt.liteBytes;
 
