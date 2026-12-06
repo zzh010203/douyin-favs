@@ -130,8 +130,11 @@ jobs:
         env:
           BRANCH: ${{ github.ref_name }}
         run: |
-          # 两个都要刷：只刷 favorites 的话，新转好的音频要等 CDN 缓存过期才看得到
+          # 两个都要刷：只刷 favorites 的话，新转好的音频要等 CDN 缓存过期才看得到。
+          # 两种写法都刷：插件用的是「不带版本号」的地址（带 @main 会触发 jsDelivr
+          # 的整包大小检查，仓库超过 50MB 就间歇性 403），必须把这条也清掉。
           for f in favorites.json audio-index.json; do
+            curl -s -m 20 "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}/${f}" > /dev/null || true
             curl -s -m 20 "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${BRANCH}/${f}" > /dev/null || true
           done
           echo "已请求刷新 CDN 缓存（favorites.json + audio-index.json）"
