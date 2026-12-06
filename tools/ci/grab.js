@@ -27,6 +27,7 @@ const { chromium } = pw;
 
 const UA =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const FOLDER_NAME = (process.env.FOLDER_NAME || '音乐').trim();
 const FAV_URL = 'https://www.douyin.com/user/self?showSubTab=favorite_folder&showTab=favorite_collection';
 const OUT = process.env.OUT_FILE || path.resolve(process.cwd(), 'favorites.json');
 
@@ -314,6 +315,30 @@ function readFolders(node, depth, out) {
         return added;
     };
 
+    // 按名字精确点收藏夹卡片。比靠尺寸+文案猜稳得多：
+    // 只找文字里含这个名字、并且带「N 作品」或者后面跟数字的那种块。
+    const clickFolderByName = async (name) =>
+        await evaluate((target) => {
+            const nodes = [...document.querySelectorAll('div,li,a,section')];
+            const hits = [];
+            for (const e of nodes) {
+                const t = (e.innerText || '').replace(/\s+/g, ' ').trim();
+                if (!t || t.indexOf(target) < 0) continue;
+                // 必须是「名字 + 作品数」这种卡片文案，避免点到同名的「音乐」tab
+                const looksCard = /(?:共\s*)?\d+\s*(?:个)?\s*作品/.test(t) || /^[^\n]{0,12}\s+\d{1,4}$/.test(t);
+                if (!looksCard) continue;
+                const r = e.getBoundingClientRect();
+                if (r.width < 70 || r.width > 640 || r.height < 60 || r.height > 400) continue;
+                hits.push({ e, r, area: r.width * r.height, t });
+            }
+            if (!hits.length) return 'no';
+            // 取面积最小的那个（最贴近卡片本身，不是外层容器）
+            hits.sort((a, b) => a.area - b.area);
+            const h = hits[0];
+            h.e.click();
+            return 'ok|' + h.t.slice(0, 40);
+        }, name);
+
     const folderCards = async () => {
         const arr = await evaluate(() => {
             const out = [];
@@ -324,7 +349,7 @@ function readFolders(node, depth, out) {
                 const m = t.match(/(?:共\s*)?(\d+)\s*(?:个)?\s*作品/);
                 if (!m) return;
                 const r = e.getBoundingClientRect();
-                if (r.width < 80 || r.width > 620 || r.height < 80 || r.height > 360) return;
+                if (r.width < 70 || r.width > 1000 || r.height < 60 || r.height > 600) return;
                 const key = Math.round(r.x / 8) + ',' + Math.round(r.y / 8);
                 if (seen.has(key)) return;
                 seen.add(key);
@@ -428,69 +453,105 @@ function readFolders(node, depth, out) {
 
         const clickTab = async (label) =>
             await evaluate((name) => {
-                const nodes = [...document.querySelectorAll('div,span,a,li')];
-                for (const e of nodes) {
-                    if ((e.innerText || '').trim() !== name) continue;
+                let exact = null;
+                let partial = null;
+                for (const e of [...document.querySelectorAll('div,span,a,li')]) {
+                    const t = (e.innerText || '').replace(/\s+/g, ' ').trim();
+                    if (!t || t.length > 12) continue;
                     const r = e.getBoundingClientRect();
-                    if (r.width < 20 || r.width > 220 || r.height < 14 || r.height > 60) continue;
-                    e.click();
-                    return 'ok';
+                    if (r.width < 20 || r.width > 240 || r.height < 14 || r.height > 60) continue;
+                    if (t === name) {
+                        exact = e;
+                        break;
+                    }
+                    if (!partial && t.indexOf(name) >= 0) partial = e;
                 }
-                return 'no';
+                const hit = exact || partial;
+                if (!hit) return 'no';
+                hit.click();
+                return exact ? 'ok' : 'ok~' + (hit.innerText || '').trim();
             }, label);
 
-        // 卡片识别会时好时坏（页面还没渲染完就点，或者 tab 没切过去）。
-        // 没识别到就重载页面再试，最多 3 轮；这是「有时候 6 条、有时候 10 条」的根源。
+        // 按页面真实结构走：收藏 → 收藏夹 → 音乐卡片
+        // 卡片上直接写着「音乐 🔒 / 共 6 作品」，所以「共 N 作品」这个特征最可靠
         let cards = [];
         for (let attempt = 1; attempt <= 3; attempt++) {
-            const tabOk = await clickTab('收藏夹');
-            log('第 ' + attempt + ' 次切换「收藏夹」标签：' + tabOk);
+            if (attempt === 1) {
+                const a1 = await clickTab('收藏');
+                log('点「收藏」：' + a1);
+                await sleep(2500);
+            }
+            const a2 = await clickTab('收藏夹');
+            log('第 ' + attempt + ' 次点「收藏夹」：' + a2);
             await sleep(4500);
             cards = await folderCards();
-            log('第 ' + attempt + ' 次识别到收藏夹卡片 ' + cards.length + ' 个');
+            log(
+                '第 ' + attempt + ' 次识别到收藏夹卡片 ' + cards.length + ' 个' +
+                    (cards.length ? '：' + cards.map((c) => c.name + '(' + c.cnt + ')').join(' , ') : '')
+            );
             if (cards.length) break;
             if (attempt < 3) {
                 await page.reload({ waitUntil: 'domcontentloaded', timeout: 40000 }).catch(() => {});
                 await sleep(7000);
             }
         }
+
         if (!cards.length) {
-            // 一个都没识别到：把页面文字打出来，下次一看就知道是没切到收藏夹、还是文案又变了
             const peek = await evaluate(() => {
                 const t = (document.body.innerText || '').replace(/\s+/g, ' ');
-                return { url: location.href, txt: t.slice(0, 260) };
+                return { url: location.href, txt: t.slice(0, 300) };
             });
             const info = peek || {};
             log('没找到收藏夹卡片，当前页面：' + (info.url || ''));
-            console.log('::warning::没识别到收藏夹｜' + (info.url || '') + '｜正文「' + String(info.txt || '').slice(0, 200) + '」');
+            console.log('::warning::没识别到收藏夹｜' + (info.url || '') + '｜正文「' + String(info.txt || '').slice(0, 220) + '」');
         }
-        log('识别到收藏夹 ' + cards.length + ' 个：' + cards.map((c) => c.name + '(' + c.cnt + ')').join(' , '));
 
-        for (let i = 0; i < cards.length && i < 40; i++) {
-            const c = cards[i];
-            state.currentFolder = c.name;
-            log('进入《' + c.name + '》');
-            await page.mouse.click(c.x, c.y);
+        // 只留名字里带「音乐」的那个夹子
+        if (cards.length) {
+            const want = cards.filter((c) => c.name.indexOf(FOLDER_NAME) >= 0);
+            if (want.length) {
+                cards = want;
+            } else {
+                log('没找到叫「' + FOLDER_NAME + '」的夹子，改用第一个：' + cards[0].name);
+                cards = [cards[0]];
+            }
+        }
+
+        if (cards.length) {
+            // 点夹子名字进去。不能点卡片中心——那里是缩略图，一点就跳去播放视频了
+            const entered = await clickFolderByName(FOLDER_NAME);
+            log('点《' + FOLDER_NAME + '》进入：' + entered);
             await sleep(4500);
-            await collectDom(c.name);
-            await scrollAll(c.name, 40);
-            log('《' + c.name + '》累计 ' + items.size + ' 条');
-            await page.goBack({ waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {});
-            await sleep(4000);
-            const again = await folderCards();
-            if (again.length === cards.length) cards = again;
+            const n = await collectDom(FOLDER_NAME);
+            await scrollAll(FOLDER_NAME, 40);
+            log('《' + FOLDER_NAME + '》累计 ' + items.size + ' 条（新增 ' + n + '）');
+
+            if (!items.size) {
+                // 没进去、或详情页没渲染出来：收藏夹卡片本身就带缩略图，就地收
+                log('进入失败，改为就地收集卡片上的缩略图');
+                await page.reload({ waitUntil: 'domcontentloaded', timeout: 40000 }).catch(() => {});
+                await sleep(7000);
+                await clickTab('收藏');
+                await sleep(2000);
+                await clickTab('收藏夹');
+                await sleep(4500);
+                await collectDom(FOLDER_NAME);
+                await scrollAll(FOLDER_NAME, 12);
+                log('就地收集到 ' + items.size + ' 条');
+            }
+            folders.push({ name: FOLDER_NAME, count: items.size });
         }
 
         // 有收藏夹就只认收藏夹里的内容，不再把「收藏视频」整个列表抓进来
         // （用户要的是自己整理过的那个夹子，不是全部视频）
         if (items.size > 0) {
             log('已有 ' + items.size + ' 条来自收藏夹，跳过平铺的「视频 / 音乐」标签');
-        } else if (!cards.length) {
+        } else if (!cards.length || FOLDER_NAME) {
             // 三次都没找到收藏夹：不抓平铺列表。
             // 否则会把「收藏视频」的 10 条写进去，把收藏夹的 6 条覆盖掉，
             // 表现就是列表在 6 和 10 之间来回跳。
-            log('没找到收藏夹，本次不抓平铺列表（保留上一份数据）');
-            console.log('::warning::本次未识别到收藏夹，跳过写入，保留上一份收藏');
+            log('没抓到收藏夹内容，本次不抓平铺列表（保留上一份数据）');
+            console.log('::warning::本次没抓到收藏夹内容，跳过写入，保留上一份收藏');
             const keep = await fetchPrev();
             if (keep && (keep.items || []).length) {
                 (keep.items || []).forEach((x) => items.set(String(x.id), x));

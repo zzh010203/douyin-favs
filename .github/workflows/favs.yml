@@ -48,6 +48,8 @@ jobs:
         env:
           DY_STATE: ${{ secrets.DY_STATE }}
           OUT_FILE: favorites.json
+          # 只抓这个收藏夹里的内容（抖音里那个夹子叫「音乐」）；改名了这里一起改
+          FOLDER_NAME: 音乐
         run: node tools/ci/grab.js
 
       - name: 转码收藏音频
