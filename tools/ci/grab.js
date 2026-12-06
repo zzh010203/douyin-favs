@@ -302,14 +302,15 @@ function readFolders(node, depth, out) {
             const seen = new Set();
             document.querySelectorAll('div,li,a').forEach((e) => {
                 const t = (e.innerText || '').replace(/\s+/g, ' ').trim();
-                const m = t.match(/共\s*(\d+)\s*作品/);
+                // 抖音不同版本文案不一样：「共6作品」「6 作品」「6个作品」都算
+                const m = t.match(/(?:共\s*)?(\d+)\s*(?:个)?\s*作品/);
                 if (!m) return;
                 const r = e.getBoundingClientRect();
                 if (r.width < 80 || r.width > 620 || r.height < 80 || r.height > 360) return;
                 const key = Math.round(r.x / 8) + ',' + Math.round(r.y / 8);
                 if (seen.has(key)) return;
                 seen.add(key);
-                const name = t.split(/共\s*\d+\s*作品/)[0].trim().slice(-30) || '收藏夹';
+                const name = t.replace(/(?:共\s*)?\d+\s*(?:个)?\s*作品.*$/, '').trim().slice(-30) || '收藏夹';
                 out.push({ name, cnt: Number(m[1]) || 0, x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) });
             });
             out.sort((a, b) => a.cnt - b.cnt);
@@ -392,7 +393,50 @@ function readFolders(node, depth, out) {
         }
         log('页面就绪');
 
+        // 抖音默认停在「收藏视频」平铺页，不切 tab 就永远看不到收藏夹卡片
+        const tabNames = await evaluate(() =>
+            [...document.querySelectorAll('.semi-tabs-tab,[role="tab"],div,span')]
+                .filter((e) => {
+                    const t = (e.innerText || '').trim();
+                    const r = e.getBoundingClientRect();
+                    return t && t.length <= 8 && r.width > 20 && r.width < 220 && r.height > 14 && r.height < 60;
+                })
+                .map((e) => (e.innerText || '').trim())
+                .filter((v, i, a) => a.indexOf(v) === i)
+                .slice(0, 12)
+        );
+        log('页面上的标签：' + (tabNames || []).join(' | '));
+        console.log('::notice::页面标签：' + (tabNames || []).join(' | '));
+
+        const clickTab = async (label) =>
+            await evaluate((name) => {
+                const nodes = [...document.querySelectorAll('div,span,a,li')];
+                for (const e of nodes) {
+                    if ((e.innerText || '').trim() !== name) continue;
+                    const r = e.getBoundingClientRect();
+                    if (r.width < 20 || r.width > 220 || r.height < 14 || r.height > 60) continue;
+                    e.click();
+                    return 'ok';
+                }
+                return 'no';
+            }, label);
+
+        const tabOk = await clickTab('收藏夹');
+        log('切换到「收藏夹」标签：' + tabOk);
+        await sleep(4500);
+
         let cards = await folderCards();
+        log('收藏夹卡片识别到 ' + cards.length + ' 个');
+        if (!cards.length) {
+            // 一个都没识别到：把页面文字打出来，下次一看就知道是没切到收藏夹、还是文案又变了
+            const peek = await evaluate(() => {
+                const t = (document.body.innerText || '').replace(/\s+/g, ' ');
+                return { url: location.href, txt: t.slice(0, 260) };
+            });
+            const info = peek || {};
+            log('没找到收藏夹卡片，当前页面：' + (info.url || ''));
+            console.log('::warning::没识别到收藏夹｜' + (info.url || '') + '｜正文「' + String(info.txt || '').slice(0, 200) + '」');
+        }
         log('识别到收藏夹 ' + cards.length + ' 个：' + cards.map((c) => c.name + '(' + c.cnt + ')').join(' , '));
 
         for (let i = 0; i < cards.length && i < 40; i++) {
@@ -410,7 +454,11 @@ function readFolders(node, depth, out) {
             if (again.length === cards.length) cards = again;
         }
 
-        // 平铺的「视频 / 音乐」收藏
+        // 有收藏夹就只认收藏夹里的内容，不再把「收藏视频」整个列表抓进来
+        // （用户要的是自己整理过的那个夹子，不是全部视频）
+        if (items.size > 0) {
+            log('已有 ' + items.size + ' 条来自收藏夹，跳过平铺的「视频 / 音乐」标签');
+        } else {
         for (const sub of ['视频', '音乐']) {
             const ok = await evaluate((name) => {
                 const e = [...document.querySelectorAll('.semi-tabs-tab,div,span')].find((x) => {
@@ -427,6 +475,7 @@ function readFolders(node, depth, out) {
             await sleep(4000);
             await collectDom(sub + '收藏');
             await scrollAll(sub + '(平铺)', 20);
+        }
         }
 
         const all = [...items.values()];
