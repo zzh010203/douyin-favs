@@ -190,7 +190,7 @@ function readFolders(node, depth, out) {
     });
 
     const items = new Map();
-    const folders = [];
+    let folders = [];
     const state = { currentFolder: '(根)' };
     let account = null;
 
@@ -267,6 +267,24 @@ function readFolders(node, depth, out) {
         } catch (e) {
             return null;
         }
+    };
+
+    // 读远端当前的 favorites.json（本次抓取失败时用来保留上一份，避免列表来回跳）
+    const fetchPrev = async () => {
+        const urls = [
+            'https://cdn.jsdelivr.net/gh/zzh010203/douyin-favs@main/favorites.json',
+            'https://raw.githubusercontent.com/zzh010203/douyin-favs/main/favorites.json',
+        ];
+        for (const u of urls) {
+            try {
+                const r = await fetch(u, { headers: { 'Cache-Control': 'no-cache' } });
+                if (r.ok) {
+                    const d = await r.json();
+                    if (d && Array.isArray(d.items)) return d;
+                }
+            } catch (e) {}
+        }
+        return null;
     };
 
     const collectDom = async (folder) => {
@@ -421,12 +439,21 @@ function readFolders(node, depth, out) {
                 return 'no';
             }, label);
 
-        const tabOk = await clickTab('收藏夹');
-        log('切换到「收藏夹」标签：' + tabOk);
-        await sleep(4500);
-
-        let cards = await folderCards();
-        log('收藏夹卡片识别到 ' + cards.length + ' 个');
+        // 卡片识别会时好时坏（页面还没渲染完就点，或者 tab 没切过去）。
+        // 没识别到就重载页面再试，最多 3 轮；这是「有时候 6 条、有时候 10 条」的根源。
+        let cards = [];
+        for (let attempt = 1; attempt <= 3; attempt++) {
+            const tabOk = await clickTab('收藏夹');
+            log('第 ' + attempt + ' 次切换「收藏夹」标签：' + tabOk);
+            await sleep(4500);
+            cards = await folderCards();
+            log('第 ' + attempt + ' 次识别到收藏夹卡片 ' + cards.length + ' 个');
+            if (cards.length) break;
+            if (attempt < 3) {
+                await page.reload({ waitUntil: 'domcontentloaded', timeout: 40000 }).catch(() => {});
+                await sleep(7000);
+            }
+        }
         if (!cards.length) {
             // 一个都没识别到：把页面文字打出来，下次一看就知道是没切到收藏夹、还是文案又变了
             const peek = await evaluate(() => {
@@ -458,6 +485,18 @@ function readFolders(node, depth, out) {
         // （用户要的是自己整理过的那个夹子，不是全部视频）
         if (items.size > 0) {
             log('已有 ' + items.size + ' 条来自收藏夹，跳过平铺的「视频 / 音乐」标签');
+        } else if (!cards.length) {
+            // 三次都没找到收藏夹：不抓平铺列表。
+            // 否则会把「收藏视频」的 10 条写进去，把收藏夹的 6 条覆盖掉，
+            // 表现就是列表在 6 和 10 之间来回跳。
+            log('没找到收藏夹，本次不抓平铺列表（保留上一份数据）');
+            console.log('::warning::本次未识别到收藏夹，跳过写入，保留上一份收藏');
+            const keep = await fetchPrev();
+            if (keep && (keep.items || []).length) {
+                (keep.items || []).forEach((x) => items.set(String(x.id), x));
+                folders = keep.folders || [];
+                log('沿用上一份：' + items.size + ' 条');
+            }
         } else {
         for (const sub of ['视频', '音乐']) {
             const ok = await evaluate((name) => {
