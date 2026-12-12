@@ -288,20 +288,34 @@ function readFolders(node, depth, out) {
         return null;
     };
 
+    // 上一次采集的统计（用于诊断：为什么声明 11 条只抓到 10 条）
+    let LAST_STAT = { total: 0, kinds: {} };
+
     const collectDom = async (folder) => {
-        const arr = await evaluate(() => {
+        // 收藏夹里可能混着图文/图集（/note/、/gallery/），只认 /video/ 会漏条，
+        // 表现就是「抖音 11 条、插件 10 条」。
+        const res = await evaluate(() => {
             const out = [];
-            document.querySelectorAll('a[href*="/video/"]').forEach((a) => {
-                const m = (a.getAttribute('href') || '').match(/\/video\/(\d+)/);
+            const kinds = {};
+            document.querySelectorAll('a[href*="/video/"], a[href*="/note/"], a[href*="/gallery/"]').forEach((a) => {
+                const href = a.getAttribute('href') || '';
+                const m = href.match(/\/(video|note|gallery)\/(\d+)/);
                 if (!m) return;
-                const img = a.querySelector('img');
                 const r = a.getBoundingClientRect();
                 if (r.width < 60 || r.height < 60) return;
-                out.push({ id: m[1], cover: img ? img.getAttribute('src') || '' : '', text: (a.innerText || '').replace(/\s+/g, ' ').trim() });
+                const img = a.querySelector('img');
+                kinds[m[1]] = (kinds[m[1]] || 0) + 1;
+                out.push({
+                    id: m[2],
+                    kind: m[1],
+                    cover: img ? img.getAttribute('src') || '' : '',
+                    text: (a.innerText || '').replace(/\s+/g, ' ').trim(),
+                });
             });
-            return out;
+            return { out: out, kinds: kinds };
         });
-        const list = arr || [];
+        const list = (res && res.out) || [];
+        LAST_STAT = { total: list.length, kinds: (res && res.kinds) || {} };
         let added = 0;
         for (const x of list) {
             const cur = items.get(x.id);
@@ -525,6 +539,24 @@ function readFolders(node, depth, out) {
             const n = await collectDom(FOLDER_NAME);
             await scrollAll(FOLDER_NAME, 40);
             log('《' + FOLDER_NAME + '》累计 ' + items.size + ' 条（新增 ' + n + '）');
+
+            // 接口给的 total_number 是最可靠的「应该有几种」。
+            // 抓不够就再滚几轮：常见原因是最后一条在视口外没渲染，
+            // 或者混了图文（/note/）被旧的 /video/ 选择器漏掉。
+            const declared =
+                (folders.find((f) => f.id && f.name.indexOf(FOLDER_NAME) >= 0) || {}).count || 0;
+            for (let k = 0; k < 3 && declared > items.size; k++) {
+                log('声明 ' + declared + ' 条，当前 ' + items.size + ' 条，补滚第 ' + (k + 1) + ' 轮');
+                await scrollAll(FOLDER_NAME, 12);
+                await sleep(2500);
+                await collectDom(FOLDER_NAME);
+            }
+            console.log(
+                '::notice::《' + FOLDER_NAME + '》声明 ' + (declared || '?') +
+                ' / 抓到 ' + items.size +
+                ' / 页面卡片 ' + LAST_STAT.total +
+                '（' + JSON.stringify(LAST_STAT.kinds) + '）'
+            );
 
             if (!items.size) {
                 // 没进去、或详情页没渲染出来：收藏夹卡片本身就带缩略图，就地收
