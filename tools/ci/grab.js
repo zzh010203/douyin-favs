@@ -192,7 +192,12 @@ function readFolders(node, depth, out) {
 
     const items = new Map();
     let folders = [];
-    const state = { currentFolder: '(根)' };
+    let API_ADDED = 0;
+    // inFolder 是关键：只有页面真的进了「音乐」夹子，才会发 collects/video/list。
+    // 没进夹子时页面发的是 listcollection（「收藏视频」平铺列表），
+    // 那批数据必须丢掉——它正是「抖音 11 条、插件 10 条」的来源。
+    const state = { currentFolder: '(根)', inFolder: false };
+    let FLAT_IGNORED = 0;
     let account = null;
 
     function upsert(rec, forceFolder) {
@@ -239,9 +244,8 @@ function readFolders(node, depth, out) {
 
         try {
         const isFolder = u.indexOf('/aweme/v1/web/collects/list/') >= 0;
-        const isVideos =
-            u.indexOf('/aweme/v1/web/collects/video/list/') >= 0 ||
-            u.indexOf('/aweme/v1/web/aweme/listcollection/') >= 0;
+        const isFolderVideos = u.indexOf('/aweme/v1/web/collects/video/list/') >= 0;   // 夹子里的内容
+        const isVideos = isFolderVideos || u.indexOf('/aweme/v1/web/aweme/listcollection/') >= 0; // 后者是「收藏视频」平铺
         if (!isFolder && !isVideos) return;
         let j = null;
         try {
@@ -253,9 +257,22 @@ function readFolders(node, depth, out) {
             readFolders(j, 0, folders);
             log('接口：收藏夹 ' + folders.map((f) => f.name + '(' + f.count + ')').join(' , '));
         } else {
+            // 夹子接口来了 = 确实进了夹子详情页，从这一刻起才认数据
+            if (isFolderVideos) {
+                state.inFolder = true;
+                state.currentFolder = FOLDER_NAME;
+            } else if (!state.inFolder) {
+                // 平铺列表（收藏视频），不是用户要的夹子，直接丢弃
+                FLAT_IGNORED += 1;
+                return;
+            }
             const before = items.size;
             harvest(j, 0, upsert, state);
-            if (items.size !== before) log('接口：新增 ' + (items.size - before) + ' 条（当前夹 ' + state.currentFolder + '）');
+            const delta = items.size - before;
+            API_ADDED += delta;
+            if (delta) log('接口：新增 ' + delta + ' 条（当前夹 ' + state.currentFolder + '）');
+            // 抖音的 collects/video/list 是游标分页，第一页常常只给 10 条。
+            // 第 11 条要靠滚动触发第二页请求——滚动方式不对就永远差一条。
         }
         } catch (e) {
             // 事件回调里的异常不能让进程崩掉（Node 会当 unhandledRejection 直接退出）
@@ -288,8 +305,18 @@ function readFolders(node, depth, out) {
         return null;
     };
 
-    // 上一次采集的统计（用于诊断：为什么声明 11 条只抓到 10 条）
-    let LAST_STAT = { total: 0, kinds: {} };
+    // 累计统计：记录「这次抓取总共见过哪些 id、各是什么类型」。
+    // 不能用最后一次采集的数字——收藏页是虚拟列表，滚到底部时可见卡片可能被全部卸载，
+    // 最后一次采集常常是 0（上一轮注解里就出现了「页面卡片 0」）。
+    const SEEN_IDS = new Set();
+    const KIND_OF = {};
+    const kindCount = () => {
+        const c = {};
+        Object.keys(KIND_OF).forEach((k) => {
+            c[KIND_OF[k]] = (c[KIND_OF[k]] || 0) + 1;
+        });
+        return c;
+    };
 
     const collectDom = async (folder) => {
         // 收藏夹里可能混着图文/图集（/note/、/gallery/），只认 /video/ 会漏条，
@@ -315,7 +342,10 @@ function readFolders(node, depth, out) {
             return { out: out, kinds: kinds };
         });
         const list = (res && res.out) || [];
-        LAST_STAT = { total: list.length, kinds: (res && res.kinds) || {} };
+        list.forEach((x) => {
+            SEEN_IDS.add(x.id);
+            KIND_OF[x.id] = x.kind;
+        });
         let added = 0;
         for (const x of list) {
             const cur = items.get(x.id);
@@ -532,35 +562,117 @@ function readFolders(node, depth, out) {
         }
 
         if (cards.length) {
+            const cid = (folders.find((f) => f.id && f.name.indexOf(FOLDER_NAME) >= 0) || {}).id || '';
             // 点夹子名字进去。不能点卡片中心——那里是缩略图，一点就跳去播放视频了
             const entered = await clickFolderByName(FOLDER_NAME);
             log('点《' + FOLDER_NAME + '》进入：' + entered);
-            await sleep(4500);
-            const n = await collectDom(FOLDER_NAME);
-            await scrollAll(FOLDER_NAME, 40);
-            log('《' + FOLDER_NAME + '》累计 ' + items.size + ' 条（新增 ' + n + '）');
+
+            // 等「夹子接口」自己出现（collects/video/list），这是「真的进去了」的唯一硬信号。
+            // 之前靠 sleep 猜，其实一直停在平铺列表，抓到的 10 条全是「收藏视频」。
+            for (let w = 0; w < 6 && !state.inFolder; w++) {
+                await sleep(1500);
+            }
+            log('是否已进入夹子详情：' + state.inFolder + '（平铺数据丢弃 ' + FLAT_IGNORED + ' 批）');
+
+            if (!state.inFolder && cid) {
+                // 点击没能进详情页：直接在页面内请求夹子接口（同域，cookie 自动带上）
+                log('点击未进入详情，改用接口直取 collects_id=' + cid);
+                const got = await evaluate(
+                    async (id) => {
+                        try {
+                            const u =
+                                'https://www.douyin.com/aweme/v1/web/collects/video/list/?collects_id=' +
+                                id +
+                                '&count=20&cursor=0&device_platform=webapp&aid=6383';
+                            const r = await fetch(u, { credentials: 'include' });
+                            const t = await r.text();
+                            if (!t || t.length < 50) return { status: r.status, len: t ? t.length : 0, head: t || '' };
+                            const j = JSON.parse(t);
+                            const n = (j && (j.aweme_list || j.awemeList) || []).length;
+                            return { status: r.status, len: t.length, n: n, head: t.slice(0, 160), json: n ? j : null };
+                        } catch (e) {
+                            return { err: String(e).slice(0, 120) };
+                        }
+                    },
+                    cid
+                );
+                const g = got || {};
+                log(
+                    '接口直取结果：HTTP ' + (g.status || '?') + ' / 长度 ' + (g.len || 0) + ' / 条数 ' + (g.n || 0) +
+                        (g.err ? ' / 错误 ' + g.err : '')
+                );
+                if (g.json) {
+                    state.inFolder = true;
+                    state.currentFolder = FOLDER_NAME;
+                    const before = items.size;
+                    harvest(g.json, 0, upsert, state);
+                    API_ADDED += items.size - before;
+                } else if (g.head) {
+                    console.log('::notice::夹子接口返回（非 JSON）｜' + String(g.head).slice(0, 150));
+                }
+            }
+
+            let n = 0;
+            let nudged = 0;
+            if (state.inFolder) {
+                n = await collectDom(FOLDER_NAME);
+                await scrollAll(FOLDER_NAME, 40);
+                log('《' + FOLDER_NAME + '》累计 ' + items.size + ' 条（新增 ' + n + '）');
+            } else {
+                log('未进入夹子详情，跳过 DOM 采集（否则会把「收藏视频」平铺当成夹子内容）');
+            }
 
             // 接口给的 total_number 是最可靠的「应该有几种」。
             // 抓不够就再滚几轮：常见原因是最后一条在视口外没渲染，
             // 或者混了图文（/note/）被旧的 /video/ 选择器漏掉。
             const declared =
                 (folders.find((f) => f.id && f.name.indexOf(FOLDER_NAME) >= 0) || {}).count || 0;
-            for (let k = 0; k < 3 && declared > items.size; k++) {
-                log('声明 ' + declared + ' 条，当前 ' + items.size + ' 条，补滚第 ' + (k + 1) + ' 轮');
-                await scrollAll(FOLDER_NAME, 12);
-                await sleep(2500);
-                await collectDom(FOLDER_NAME);
+
+            // 抓不够就小步往下推。关键是「小步 + 每步等一会儿」：
+            // 直接 scrollTop = scrollHeight 只会触发一次加载，游标分页的第二页永远出不来，
+            // 表现就是「声明 11 条，永远只有 10 条」。
+            if (state.inFolder && declared > items.size) {
+                // 前面 scrollAll 已经一路跳到底了，不回顶部就滚不动
+                await evaluate(() => {
+                    const b = document.querySelector('[data-e2e="scroll-list"]') || document.scrollingElement;
+                    if (b) b.scrollTop = 0;
+                    window.scrollTo(0, 0);
+                });
+                await sleep(1500);
             }
+            while (state.inFolder && declared > items.size && nudged < 24) {
+                await evaluate(() => {
+                    const b = document.querySelector('[data-e2e="scroll-list"]') || document.scrollingElement;
+                    if (b) b.scrollTop = Math.min(b.scrollHeight, b.scrollTop + 600);
+                    window.scrollBy(0, 600);
+                });
+                await sleep(1300);
+                const before = items.size;
+                await collectDom(FOLDER_NAME);
+                nudged++;
+                if (items.size > before) {
+                    log('小步滚动第 ' + nudged + ' 步：' + before + ' → ' + items.size + ' 条');
+                }
+            }
+            if (declared > items.size) {
+                log('小步滚动 ' + nudged + ' 步后仍是 ' + items.size + ' 条（声明 ' + declared + '）');
+            }
+
             console.log(
                 '::notice::《' + FOLDER_NAME + '》声明 ' + (declared || '?') +
                 ' / 抓到 ' + items.size +
-                ' / 页面卡片 ' + LAST_STAT.total +
-                '（' + JSON.stringify(LAST_STAT.kinds) + '）'
+                ' / 见过 ' + SEEN_IDS.size + ' 个 id' +
+                ' / 接口新增 ' + API_ADDED +
+                ' / 类型 ' + JSON.stringify(kindCount()) +
+                ' / 滚动 ' + nudged + ' 步' +
+                ' / 进夹子 ' + (state.inFolder ? '是' : '否') +
+                ' / 丢弃平铺 ' + FLAT_IGNORED + ' 批'
             );
 
             if (!items.size) {
-                // 没进去、或详情页没渲染出来：收藏夹卡片本身就带缩略图，就地收
-                log('进入失败，改为就地收集卡片上的缩略图');
+                // 最后兜底：确实进不去，就地收集卡片上的缩略图。
+                // 注意这只能拿到封面，标题和时长都是缺的，属于「有总比没有强」。
+                log('进入失败，改为就地收集卡片上的缩略图（数据质量差，仅供兜底）');
                 await page.reload({ waitUntil: 'domcontentloaded', timeout: 40000 }).catch(() => {});
                 await sleep(7000);
                 await clickTab('收藏');
