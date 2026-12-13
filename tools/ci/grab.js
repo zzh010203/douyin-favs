@@ -196,7 +196,7 @@ function readFolders(node, depth, out) {
     // inFolder 是关键：只有页面真的进了「音乐」夹子，才会发 collects/video/list。
     // 没进夹子时页面发的是 listcollection（「收藏视频」平铺列表），
     // 那批数据必须丢掉——它正是「抖音 11 条、插件 10 条」的来源。
-    const state = { currentFolder: '(根)', inFolder: false };
+    const state = { currentFolder: '(根)', inFolder: false, cursor: null, hasMore: null };
     let FLAT_IGNORED = 0;
     let account = null;
 
@@ -261,6 +261,9 @@ function readFolders(node, depth, out) {
             if (isFolderVideos) {
                 state.inFolder = true;
                 state.currentFolder = FOLDER_NAME;
+                // 记下页面自己拿到的游标：它只请求了第一页，后面要靠这个接着翻
+                if (j && typeof j.cursor === 'number') state.cursor = j.cursor;
+                if (j && typeof j.has_more !== 'undefined') state.hasMore = !!j.has_more;
             } else if (!state.inFolder) {
                 // 平铺列表（收藏视频），不是用户要的夹子，直接丢弃
                 FLAT_IGNORED += 1;
@@ -286,6 +289,39 @@ function readFolders(node, depth, out) {
             return null;
         }
     };
+
+    // 在页面内请求夹子的某一页（同域，cookie 自动带上）
+    const fetchFolderPage = async (cid, cursor) =>
+        await evaluate(
+            async (args) => {
+                try {
+                    const u =
+                        'https://www.douyin.com/aweme/v1/web/collects/video/list/?collects_id=' +
+                        args[0] +
+                        '&count=20&cursor=' +
+                        args[1] +
+                        '&device_platform=webapp&aid=6383';
+                    const r = await fetch(u, { credentials: 'include' });
+                    const t = await r.text();
+                    let j = null;
+                    try {
+                        j = JSON.parse(t);
+                    } catch (e) {}
+                    return {
+                        status: r.status,
+                        len: t ? t.length : 0,
+                        n: j && j.aweme_list ? j.aweme_list.length : 0,
+                        more: j ? j.has_more : null,
+                        cursor: j ? j.cursor : null,
+                        json: j,
+                        head: t ? t.slice(0, 150) : '',
+                    };
+                } catch (e) {
+                    return { err: String(e).slice(0, 120) };
+                }
+            },
+            [cid, cursor]
+        );
 
     // 读远端当前的 favorites.json（本次抓取失败时用来保留上一份，避免列表来回跳）
     const fetchPrev = async () => {
@@ -656,6 +692,52 @@ function readFolders(node, depth, out) {
             }
             if (declared > items.size) {
                 log('小步滚动 ' + nudged + ' 步后仍是 ' + items.size + ' 条（声明 ' + declared + '）');
+            }
+
+            // 实测：页面自己只请求第一页（10 条），而详情页的卡片又采不到
+            // （上一轮「见过 0 个 id」），所以必须主动按游标翻页。
+            if (declared > items.size && cid) {
+                let cur = typeof state.cursor === 'number' ? state.cursor : 0;
+                for (let page = 0; page < 8 && items.size < declared; page++) {
+                    const g = await fetchFolderPage(cid, cur);
+                    log(
+                        '翻页 cursor=' + cur + ' → HTTP ' + (g.status || '?') +
+                            ' / 条数 ' + (g.n || 0) + ' / has_more ' + g.more +
+                            (g.err ? ' / 错误 ' + g.err : '')
+                    );
+                    if (!g.json || !g.n) {
+                        if (g.head) console.log('::notice::翻页返回｜' + String(g.head).slice(0, 150));
+                        break;
+                    }
+                    const before = items.size;
+                    harvest(g.json, 0, upsert, state);
+                    API_ADDED += items.size - before;
+                    if (!g.more) break;
+                    if (typeof g.cursor !== 'number' || g.cursor === cur) break;
+                    cur = g.cursor;
+                }
+            }
+
+            // 详情页一个卡片都采不到时，把真实 DOM 结构打出来，下次照着改选择器
+            if (state.inFolder && SEEN_IDS.size === 0) {
+                const domInfo = await evaluate(() => {
+                    const out = [];
+                    const all = [...document.querySelectorAll('li,div,a')];
+                    for (const e of all) {
+                        const r = e.getBoundingClientRect();
+                        if (r.width < 80 || r.height < 80 || r.width > 600) continue;
+                        const a = e.querySelector('a');
+                        out.push({
+                            tag: e.tagName,
+                            cls: String(e.className || '').slice(0, 46),
+                            href: a ? a.getAttribute('href') : '',
+                            txt: (e.innerText || '').replace(/\s+/g, ' ').slice(0, 26),
+                        });
+                        if (out.length >= 5) break;
+                    }
+                    return { totalLinks: document.querySelectorAll('a').length, items: out };
+                });
+                console.log('::notice::详情页结构｜' + JSON.stringify(domInfo || {}).slice(0, 520));
             }
 
             console.log(
